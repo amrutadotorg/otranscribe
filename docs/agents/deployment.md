@@ -71,9 +71,9 @@ failure rather than a clear error.
 
 | File                             | Value                        | Changes when                            |
 | -------------------------------- | ---------------------------- | --------------------------------------- |
-| `.nvmrc`                         | `26.13.1` (also CI's source) | every bump                              |
+| `.nvmrc`                         | `26.14.0` (also CI's source) | every bump                              |
 | `package.json` → `engines.node`  | `>=26`                       | major only                              |
-| `Dockerfile` → both `FROM` lines | `node:26.13.1-alpine`        | every bump                              |
+| `Dockerfile` → both `FROM` lines | `node:26.14.0-alpine`        | every bump                              |
 | `Dockerfile` → `npm install -g`  | `npm@12.0.1` (both stages)   | only to override the bundled npm        |
 | `package.json` → `@types/node`   | `^26.6.6`                    | major only (patch/minor via Dependabot) |
 

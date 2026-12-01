@@ -8,7 +8,7 @@ frontend, small Express 5 server for SSO and media proxies. Repo
 ## Essentials
 
 - **Package manager:** npm only. Use `npm ci` — the lockfile is committed.
-- **Node:** `26.13.1`, pinned in `.nvmrc`. Run `nvm use` before `npm ci`.
+- **Node:** `26.14.0`, pinned in `.nvmrc`. Run `nvm use` before `npm ci`.
 - **Typecheck:** `npm run typecheck` (`tsc -b`). Do **not** use `npx tsc --noEmit`:
   the root `tsconfig.json` is solution-style (`files: []`), so it compiles zero files
   and exits 0.

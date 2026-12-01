@@ -16,7 +16,7 @@ Load audio/video files (local, YouTube, Vimeo) and transcribe them with a rich t
 
 ## Development
 
-Requires Node `26.13.1` (see `.nvmrc`).
+Requires Node `26.14.0` (see `.nvmrc`).
 
 ```bash
 nvm use
