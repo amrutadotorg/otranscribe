@@ -77,6 +77,13 @@ failure rather than a clear error.
 | `Dockerfile` → `npm install -g`  | `npm@12.0.1` (both stages)   | only to override the bundled npm        |
 | `package.json` → `@types/node`   | `^26.6.6`                    | major only (patch/minor via Dependabot) |
 
+Outside the repo, the host's nvm `default` alias must match: `.nvmrc` drives CI
+and the containers, nvm drives local `npm ci`/dev/tests. Bump it in the same
+pass — `nvm install <ver> && nvm use && nvm alias default <ver>` (an install
+alone does not move the `default` alias when one already exists). nvm is the
+only Node on the host since 2026-12-01. Cross-stack rationale:
+`~/containers/docs/agents/diun.md`.
+
 ## Two signals, two actions
 
 **Dependabot PR (docker ecosystem)** — the tag string changed. Merge, then run the
@@ -91,7 +98,8 @@ curl -s "https://hub.docker.com/v2/repositories/library/node/tags?page_size=100&
   | python3 -c "import sys,json;print('\n'.join(t['name'] for t in json.load(sys.stdin)['results']))"
 ```
 
-- **Newer version exists** → bump the pins above, merge, deploy.
+- **Newer version exists** → bump the pins above **and the host** (`nvm install
+<ver> && nvm use && nvm alias default <ver>`), merge, deploy.
 - **Same version** → no file changes and nothing to commit; just rebuild so the image
   picks up the refreshed base:
 
