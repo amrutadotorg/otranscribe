@@ -81,8 +81,7 @@ const cleanupTimer = setInterval(() => {
     if (now > entry.resetAt) rateHits.delete(ip);
   }
 }, 5 * 60_000);
-// Bun types the handle as a number but returns a Node-style Timer at runtime.
-(cleanupTimer as unknown as { unref?: () => void }).unref?.();
+cleanupTimer.unref();
 
 function checkRateLimit(ip: string): boolean {
   const now = Date.now();

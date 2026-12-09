@@ -2,9 +2,9 @@
  * http.test.ts — HTTP seam for the Transcribe server
  *
  * Starts the real server on an ephemeral port and talks to it over fetch.
- * This is the behavioral contract for the server: first against Express,
- * then against Bun.serve. Only status, headers and body are asserted, so the
- * implementation can change without touching this file.
+ * This is the behavioral contract for the Bun server. Only status, headers and
+ * body are asserted, so the implementation can change without touching this
+ * file.
  *
  * Runs under Bun: `bun run test:server`
  */
@@ -13,8 +13,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { startServer } from '../index';
-import type { RunningServer } from '../index';
+import { startServer } from '../index.js';
+import type { RunningServer } from '../index.js';
 
 const SSO_SALT = 'seam-test-salt';
 const APP_SHELL_MARKER = '<title>Transcribe seam shell</title>';
@@ -30,6 +30,7 @@ const originalNodeEnv = process.env.NODE_ENV;
 const originalSkipSso = process.env.SKIP_SSO;
 
 let upstreamCalls = 0;
+let upstreamStatus = 200;
 let distDir = '';
 let server: RunningServer;
 let validCookie = '';
@@ -51,6 +52,11 @@ function installFetchStub(): void {
   globalThis.fetch = ((...args: FetchArgs) => {
     if (isUpstreamRequest(args[0])) {
       upstreamCalls++;
+      if (upstreamStatus !== 200) {
+        return Promise.resolve(
+          new Response('upstream down', { status: upstreamStatus }),
+        );
+      }
       return Promise.resolve(
         new Response(JSON.stringify(UPSTREAM_RESULT), {
           status: 200,
@@ -81,23 +87,39 @@ async function signCookie(username: string, expires: number): Promise<string> {
   return `amruta_sso=${encodeURIComponent(`${username}|${expires}|${hex}`)}`;
 }
 
-interface GetOptions {
+interface RequestOptions {
   cookie?: string;
   ip?: string;
+  method?: string;
+  headers?: Record<string, string>;
 }
 
 /**
- * Every rate-limit test sends both headers with the same client IP:
- * Express reads X-Forwarded-For, Bun will read X-Real-IP.
+ * Rate-limit tests send both proxy headers with the same client IP, matching
+ * what nginx sets; the server prefers X-Real-IP.
  */
-function get(pathname: string, options: GetOptions = {}): Promise<Response> {
-  const headers: Record<string, string> = {};
+function request(
+  pathname: string,
+  options: RequestOptions = {},
+): Promise<Response> {
+  const headers: Record<string, string> = { ...options.headers };
   if (options.cookie) headers.cookie = options.cookie;
   if (options.ip) {
     headers['x-real-ip'] = options.ip;
     headers['x-forwarded-for'] = options.ip;
   }
-  return fetch(`${server.url}${pathname}`, { headers, redirect: 'manual' });
+  return fetch(`${server.url}${pathname}`, {
+    method: options.method ?? 'GET',
+    headers,
+    redirect: 'manual',
+  });
+}
+
+function get(
+  pathname: string,
+  options: RequestOptions = {},
+): Promise<Response> {
+  return request(pathname, options);
 }
 
 async function createDistFixture(): Promise<string> {
@@ -249,6 +271,72 @@ describe('cache policy', () => {
     const res = await get('/assets/missing.js', { cookie: validCookie });
     expect(res.status).toBe(404);
   });
+
+  it('serves cache validators and answers If-None-Match with 304', async () => {
+    const first = await get('/assets/app.js', { cookie: validCookie });
+    expect(first.status).toBe(200);
+
+    const etag = first.headers.get('etag');
+    expect(etag).toBeTruthy();
+    expect(first.headers.get('last-modified')).toBeTruthy();
+    expect((first.headers.get('cache-control') ?? '').toLowerCase()).toContain(
+      'immutable',
+    );
+
+    const second = await get('/assets/app.js', {
+      cookie: validCookie,
+      headers: { 'if-none-match': etag ?? '' },
+    });
+    expect(second.status).toBe(304);
+    expect(await second.text()).toBe('');
+    expect((second.headers.get('cache-control') ?? '').toLowerCase()).toContain(
+      'immutable',
+    );
+  });
+});
+
+describe('static routing', () => {
+  it('answers a generic missing file-like path with 404', async () => {
+    const res = await get('/missing.js', { cookie: validCookie });
+    expect(res.status).toBe(404);
+  });
+
+  it('answers a nested missing file-like path with 404', async () => {
+    const res = await get('/nested/missing.css', { cookie: validCookie });
+    expect(res.status).toBe(404);
+  });
+
+  it('serves the app shell for a generic extension-less path', async () => {
+    const res = await get('/some/deep/route', { cookie: validCookie });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain(APP_SHELL_MARKER);
+  });
+});
+
+describe('method contract', () => {
+  it('answers non-GET/HEAD methods with 405 and an Allow header', async () => {
+    const res = await request('/health', { method: 'POST' });
+    expect(res.status).toBe(405);
+    expect(res.headers.get('allow')).toBe('GET, HEAD');
+  });
+
+  it('answers HEAD for the app shell with 200 and no body', async () => {
+    const res = await request('/', { method: 'HEAD', cookie: validCookie });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('');
+  });
+
+  it('answers HEAD for an immutable asset with 200 and no body', async () => {
+    const res = await request('/assets/app.js', {
+      method: 'HEAD',
+      cookie: validCookie,
+    });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('');
+    expect((res.headers.get('cache-control') ?? '').toLowerCase()).toContain(
+      'immutable',
+    );
+  });
 });
 
 describe('API namespace', () => {
@@ -274,6 +362,28 @@ describe('transliteration API', () => {
     expect(await res.json()).toEqual(
       expect.objectContaining({ error: 'Unauthorized' }),
     );
+  });
+
+  it('rejects a missing or empty text with 400', async () => {
+    const missing = await get('/api/transliterate?lang=sa-t-i0-und', {
+      cookie: validCookie,
+    });
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toEqual({ error: 'invalid_text' });
+
+    const empty = await get('/api/transliterate?text=&lang=sa-t-i0-und', {
+      cookie: validCookie,
+    });
+    expect(empty.status).toBe(400);
+    expect(await empty.json()).toEqual({ error: 'invalid_text' });
+  });
+
+  it('rejects an unsupported lang with 400', async () => {
+    const res = await get('/api/transliterate?text=rama&lang=xx-t-i0-und', {
+      cookie: validCookie,
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'unsupported_lang' });
   });
 
   it('proxies once and serves repeated words from cache', async () => {
@@ -318,5 +428,35 @@ describe('transliteration API', () => {
       { cookie: validCookie, ip: otherIp },
     );
     expect(other.status).toBe(200);
+  });
+
+  // Keep this last: opening the circuit breaker affects module state for every
+  // later transliteration request in this file.
+  it('opens the circuit after five upstream failures', async () => {
+    const ip = '192.0.2.60';
+    const callsBefore = upstreamCalls;
+    upstreamStatus = 503;
+
+    for (let i = 0; i < 5; i++) {
+      const res = await get(
+        `/api/transliterate?text=breaker${i}&lang=sa-t-i0-und`,
+        { cookie: validCookie, ip },
+      );
+      expect(res.status).toBe(502);
+    }
+    expect(upstreamCalls).toBe(callsBefore + 5);
+
+    const open = await get(
+      '/api/transliterate?text=breaker-open&lang=sa-t-i0-und',
+      { cookie: validCookie, ip },
+    );
+    expect(open.status).toBe(200);
+    expect(await open.json()).toEqual({
+      candidates: [],
+      circuitOpen: true,
+    });
+    expect(upstreamCalls).toBe(callsBefore + 5);
+
+    upstreamStatus = 200;
   });
 });

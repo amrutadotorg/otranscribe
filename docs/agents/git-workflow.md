@@ -2,7 +2,7 @@
 
 ## Commit and push
 
-After the five gates in [verification](verification.md) pass:
+After the six gates in [verification](verification.md) pass:
 
 ```bash
 bun run format          # auto-fix before committing
