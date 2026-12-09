@@ -244,6 +244,11 @@ describe('cache policy', () => {
       'no-cache',
     );
   });
+
+  it('answers a missing file-like asset with 404', async () => {
+    const res = await get('/assets/missing.js', { cookie: validCookie });
+    expect(res.status).toBe(404);
+  });
 });
 
 describe('API namespace', () => {

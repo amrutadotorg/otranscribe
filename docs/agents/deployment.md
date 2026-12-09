@@ -26,9 +26,16 @@ next request.
 
 - Image `transcribe:prod`, built locally (`pull_policy: never`), so DIUN is disabled
   for it via a label. Its base image is watched separately (see below).
-- Both stages use `oven/bun:1.4.5-alpine`; the runtime image has **no Node binary**
-  and installs dependencies from `bun.lock` with
-  `bun install --frozen-lockfile --ignore-scripts`.
+- Both stages use `oven/bun:1.4.5-alpine`. The runtime stage copies only `dist/`,
+  `dist-server/` and `package.json` from the build stage — nothing is installed at
+  runtime. The image has no `node_modules`, no Node and no npm (the base image's
+  `node -> bun` symlink is removed in the Dockerfile). A built image is ~117 MB;
+  an idle container uses under 10 MiB.
+- The server is `Bun.serve` with no Express. It serves `GET`/`HEAD` only
+  (`405` otherwise). `/assets/*` is immutable for one year; `/locales/*`, the
+  shell and all other files are `no-cache`. A missing file-like path (last
+  segment has a dot) is `404`; an extension-less path returns the shell; unknown
+  `/api/*` is `404` JSON.
 - Service name and container name: `transcribe`.
 - Pinned at `192.168.1.110` on `my_network`; nginx caches upstream IPs at config load,
   so the address must not drift.
@@ -44,6 +51,50 @@ next request.
 VitePWA precaches JS bundles, so returning users keep the old build until the service
 worker updates. Tell testers to hard-refresh (Ctrl+Shift+R) or unregister the service
 worker when verifying a deploy.
+
+Check the container became healthy:
+
+```bash
+docker inspect --format '{{.State.Health.Status}}' transcribe   # expect: healthy
+```
+
+## Rollback
+
+The image is built locally, so rollback is a re-tag plus a recreate. Tag the
+currently deployed image before swapping, and keep the previous tag around until
+the new deploy has been verified.
+
+```bash
+# 1. Build and smoke the new image under its own tag (production untouched).
+docker build -t transcribe:ticket-31 .
+docker run -d --name transcribe-smoke -p 127.0.0.1:4181:3000 \
+  -e SKIP_SSO=true transcribe:ticket-31
+curl -fsS http://127.0.0.1:4181/health
+docker rm -f transcribe-smoke
+
+# 2. Promote it, keeping the previous image for rollback.
+docker tag transcribe:prod transcribe:previous
+docker tag transcribe:ticket-31 transcribe:prod
+cd ~/containers
+docker compose up -d --force-recreate transcribe
+docker exec nginx nginx -t && docker exec nginx nginx -s reload
+uv run --project ~/SCRIPTS/py_amr -m waf.purge_cache --host transcribe.amruta.org
+```
+
+If the new image is bad, the exact rollback command is:
+
+```bash
+docker tag transcribe:previous transcribe:prod
+cd ~/containers
+docker compose up -d --force-recreate transcribe
+docker exec nginx nginx -t && docker exec nginx nginx -s reload
+uv run --project ~/SCRIPTS/py_amr -m waf.purge_cache --host transcribe.amruta.org
+```
+
+If no `transcribe:previous` tag exists yet, re-tag the known-good image (for
+example `transcribe:ticket-29`) as `transcribe:prod` instead. Verify with
+`curl -fsS http://127.0.0.1:3000/health` from inside the network or
+`docker inspect --format '{{.State.Health.Status}}' transcribe`.
 
 ## Dependabot (monthly)
 

@@ -47,15 +47,16 @@ full gate suite passes with it.
 
 Node.js bundled a vulnerable Brotli decoder (OOB write → potential RCE) through
 24.22.0, fixed in 24.22.1. The container runtime is Bun
-(`oven/bun:1.4.5-alpine`, JavaScriptCore), so the Node decoder is not in the image;
-the host Node used for tests and tooling is 26.14.0, well past the fix.
+(`oven/bun:1.4.5-alpine`, JavaScriptCore), so the Node decoder is not in the
+image at all (the base image's `node` symlink is removed in the Dockerfile); the
+host Node used for tests and tooling is 26.14.0, well past the fix.
 
 Residual exposure: outbound `fetch()` of Brotli-compressed responses (Google Input
-Tools). The Express app exposes `GET` routes only and installs no body parser, so
-request-body decompression is not reachable. No Python `brotli`/`brotlicffi` is
+Tools). The Bun server serves `GET`/`HEAD` only and never parses a request body,
+so request-body decompression is not reachable. No Python `brotli`/`brotlicffi` is
 used.
 
-**If you add a body parser**, re-read this section before merging.
+**If you add request-body parsing**, re-read this section before merging.
 
 ## Other overrides
 

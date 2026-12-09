@@ -10,7 +10,7 @@
 | State       | React Context (`PlayerContext`, `I18nContext`) + hooks (`useSettings`)    |
 | Routing     | Manual `AppView` state in `App.tsx`; no React Router                      |
 | Persistence | `localStorage` (settings, backups)                                        |
-| Server      | Express 5, separate TS project → `dist-server/`                           |
+| Server      | Bun `Bun.serve` (no Express), separate TS project → `dist-server/`        |
 | PWA         | `vite-plugin-pwa` (Workbox)                                               |
 | i18n        | Custom INI parser, per-language files                                     |
 | Tests       | Vitest (jsdom) + Playwright (chromium) + Bun (server seam)                |
@@ -34,7 +34,7 @@ src/
 │   ├── settings/             useSettings hook + defaults
 │   ├── storage/              autosave, backups, migration
 │   └── shell/                i18n context/parser, URL params
-├── server/                   Express: index (app factory/startServer), run (entry)
+├── server/                   Bun.serve: index (routes/startServer), run (entry)
 └── types/                    shared .d.ts (otr, player, settings)
 ```
 
@@ -52,6 +52,39 @@ Outside `src/`: `e2e/` (Playwright), `test-fixtures/` (`.otr` + audio),
 | `src/modules/settings/useSettings.ts`        | Settings persistence + deep merge           |
 | `src/types/settings.d.ts`                    | `AppSettings` — the settings schema         |
 | `vite.config.ts`                             | Build, PWA, proxy, `@` alias, Vitest config |
+
+## HTTP server
+
+`src/server/index.ts` is a small `Bun.serve` app; `run.ts` is the process entry.
+There is no Express and no middleware stack — each concern is a function:
+
+| File                    | Role                                                         |
+| ----------------------- | ------------------------------------------------------------ |
+| `index.ts`              | Route precedence, static serving, `startServer()`            |
+| `run.ts`                | Loads `.env`, starts the server, logs, handles SIGTERM       |
+| `sso.ts`                | `Request → Response \| null` session gate                    |
+| `transliterateProxy.ts` | `Request → Response` transliteration proxy + in-memory state |
+
+Route precedence is explicit and order-dependent:
+
+1. `GET`/`HEAD` only — every other method answers `405` with `Allow: GET, HEAD`.
+2. `/health` — no session required.
+3. SSO gate — public PWA assets pass, API paths get `401` JSON, everything
+   else redirects to the WordPress login.
+4. `/api/transliterate`; any other `/api/*` (including the retired
+   `/api/vimeo/download`) is `404` JSON and never the app shell.
+5. Static files from `dist/`.
+6. App shell fallback (`dist/index.html`).
+
+Static policy: `/assets/*` is `public, max-age=31536000, immutable`;
+`/locales/*`, the shell and every other file are `no-cache`. A file-like path
+whose last segment contains a dot must resolve to a real file — otherwise it is
+`404`, not the shell. Extension-less paths return the shell (client routes). The
+server decodes once, rejects NUL/backslash and resolves the path against
+`distDir`, so traversal cannot escape the static root.
+
+The production image copies only `dist/`, `dist-server/` and `package.json`; it
+has no `node_modules` and no Node/npm. See [deployment](deployment.md).
 
 ## Cross-cutting patterns
 

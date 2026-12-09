@@ -84,18 +84,25 @@ Use string-literal unions instead of enums, and put shared interfaces in
 
 ## Server (`src/server/`)
 
-- Separate TypeScript project (`tsconfig.node.json`) compiled to `dist-server/`.
-- Express with one file per concern (`sso.ts`, `transliterateProxy.ts`).
+- Separate TypeScript project (`tsconfig.node.json`, with `node` + `bun` types)
+  compiled to `dist-server/`.
+- `Bun.serve` — no Express, no middleware. One file per concern
+  (`sso.ts`, `transliterateProxy.ts`); each exports a `Request → Response`
+  handler (`ssoGate` returns `Response | null` to continue routing).
   `index.ts` exports `startServer()` (no import-time side effects); `run.ts` is
   the process entry that loads env and logs the startup line.
+- Route precedence is explicit in `index.ts`: health → SSO gate → API → static →
+  app shell. Do not reorder without updating the seam test.
+- Only `GET` and `HEAD` are served; everything else is `405` with
+  `Allow: GET, HEAD`. There is no request-body parsing.
+- Static responses are explicit: `/assets/*` immutable for one year, everything
+  else `no-cache`. A missing file-like path (last segment has a dot) is `404`;
+  an extension-less path is the shell. Unknown `/api/*` is `404` JSON.
 - Configuration comes from `process.env`, loaded once with
   `process.loadEnvFile()` in `run.ts` (it throws if `.env` is missing or
   malformed — the catch there is intentional).
-- Existing routes are `GET` only and no body parser is installed. If you add a
-  body parser, revisit the Brotli notes in
-  [security-advisories](security-advisories.md).
-- `bun run dev:server` runs the compiled `dist-server/run.js`; rebuild with
-  `bun run build:server` after edits.
+- The server requires Bun (`Bun.serve`, `Bun.file`). `bun run dev:server` runs the
+  compiled `dist-server/run.js`; rebuild with `bun run build:server` after edits.
 - Server behavior is pinned by the HTTP seam test — see
   [testing](testing.md#server-seam--bun).
 

@@ -20,15 +20,15 @@ FROM oven/bun:1.4.5-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 
-# Express is still the server for this ticket, so runtime deps are required.
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile --ignore-scripts --production
-
-# Copy built frontend
+# Runtime artifacts only: the Bun server is self-contained and the frontend is
+# static. No node_modules, no Node/npm — nothing is installed at runtime.
+COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/dist ./dist
-
-# Copy compiled server
 COPY --from=build /app/dist-server ./dist-server
+
+# The oven/bun base ships a `node -> bun` symlink for shebang fallback. Drop it
+# so the runtime exposes no `node` command at all.
+RUN rm -rf /usr/local/bun-node-fallback-bin
 
 # Security: non-root user
 RUN chown -R bun:bun /app

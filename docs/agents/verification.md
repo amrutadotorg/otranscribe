@@ -32,12 +32,14 @@ at the root is a no-op that exits 0.
 server exports won't be reported. Knip runs under Node — if it crashes with an
 array-buffer or ABI error, check `node -v` against `.nvmrc`.
 
-**Bun installs, Node runs the tools, Bun runs the server seam.** `bun run
+**Bun installs; Node runs the frontend tooling; Bun runs the server.** `bun run
 <script>` reads `package.json`, but Vitest, Playwright, `tsc` and Vite still
-execute under Node. `bun run test:server` is the exception: it starts the real
-server on an ephemeral port under Bun and talks to it over `fetch`. That split is
-deliberate until the server moves off Express; the container itself ships Bun
-only.
+execute under Node. `bun run test:server` starts the real `Bun.serve` server on
+an ephemeral port and talks to it over `fetch`. The container ships Bun only,
+with no installed dependency tree.
+
+`tsconfig.app.json` excludes `src/server`; `tsconfig.node.json` compiles it with
+`types: ["node", "bun"]`. The seam test is excluded from both.
 
 **The server seam test is excluded from Vitest** (`vite.config.ts` →
 `test.exclude`) and from both `tsconfig` projects. It needs Bun on `PATH`; run it

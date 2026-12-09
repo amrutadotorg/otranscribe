@@ -10,7 +10,7 @@
     "strict": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "types": ["node"]
+    "types": ["node", "bun"]
   },
   "include": ["src/server"],
   "exclude": ["src/server/__tests__"]

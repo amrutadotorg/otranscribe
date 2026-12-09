@@ -9,7 +9,7 @@ Load audio/video files (local or YouTube) and transcribe them with a rich text e
 - React 19 + TypeScript 6
 - Vite 8 (build + dev server)
 - TipTap 3 (rich text editor with timestamps)
-- Express 5 (server for SSO and transliteration)
+- Bun HTTP server (`Bun.serve`) for SSO and transliteration; no Express
 - Vitest + Playwright (unit + e2e tests)
 
 ## Development
@@ -25,8 +25,8 @@ cp .env.example .env   # then fill in SSO_SALT
 bun run dev             # Vite dev server (http://localhost:5173)
 ```
 
-The Express server is a separate build; `dev:server` runs the compiled output, it
-does not watch:
+The server is a separate build; `dev:server` runs the compiled output, it does
+not watch. It requires Bun (no Node/Express runtime):
 
 ```bash
 bun run build:server    # → dist-server/
@@ -49,6 +49,9 @@ docker exec nginx nginx -t && docker exec nginx nginx -s reload
 
 After deploying, hard-refresh (Ctrl+Shift+R) or unregister the service worker to
 pick up the new bundle.
+
+The runtime image is `oven/bun:1.4.5-alpine` with only `dist/`, `dist-server/`
+and `package.json` copied in: no installed dependencies, no Node, no npm.
 
 ## Testing
 
