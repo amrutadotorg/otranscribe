@@ -1,11 +1,13 @@
 /**
- * sso.ts — SSO middleware
+ * sso.ts — SSO gate
  *
  * Verifies the `amruta_sso` cookie (HMAC-SHA256).
  * Token format: `username|expires|sig` (URL-encoded)
+ *
+ * The gate is a plain `Request → Response | null` function: `null` means
+ * "authenticated or public, continue routing", a `Response` is the terminal
+ * 302/401 answer.
  */
-
-import type { Request, Response, NextFunction } from 'express';
 
 const COOKIE_NAME = 'amruta_sso';
 const LOGIN_URL =
@@ -65,73 +67,73 @@ async function verifySignature(
   }
 }
 
-export async function ssoMiddleware(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+function unauthorized(pathname: string): Response {
+  if (pathname.startsWith('/api/')) {
+    return Response.json(
+      { error: 'Unauthorized', loginUrl: LOGIN_URL },
+      { status: 401 },
+    );
+  }
+
+  // 302 to the WordPress login — the status the SSO integration has always used.
+  return new Response(null, { status: 302, headers: { Location: LOGIN_URL } });
+}
+
+/**
+ * Check the session. Returns `null` when the request may proceed (public path,
+ * development bypass, or a valid cookie) and the terminal response otherwise.
+ */
+export async function ssoGate(req: Request): Promise<Response | null> {
   // Bypass SSO locally so dev doesn't need a real WordPress SSO cookie
   if (
     process.env.NODE_ENV === 'development' ||
     process.env.SKIP_SSO === 'true'
   ) {
-    next();
-    return;
+    return null;
   }
+
+  const { pathname } = new URL(req.url);
 
   if (
-    PUBLIC_PATHS.has(req.path) ||
-    PUBLIC_PATH_PREFIXES.some((prefix) => req.path.startsWith(prefix))
+    PUBLIC_PATHS.has(pathname) ||
+    PUBLIC_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   ) {
-    next();
-    return;
+    return null;
   }
 
-  const handleUnauthorized = () => {
-    if (req.path.startsWith('/api/')) {
-      res.status(401).json({ error: 'Unauthorized', loginUrl: LOGIN_URL });
-    } else {
-      res.redirect(LOGIN_URL);
-    }
-  };
-
-  const cookieHeader = req.headers.cookie ?? '';
+  const cookieHeader = req.headers.get('cookie') ?? '';
   const match = cookieHeader.match(
     new RegExp(`(^|;\\s*)${COOKIE_NAME}=([^;]+)`),
   );
   const ssoCookie = match ? match[2] : null;
 
   if (!ssoCookie) {
-    return handleUnauthorized();
+    return unauthorized(pathname);
   }
 
   const parts = decodeURIComponent(ssoCookie).split('|');
   if (parts.length !== 3) {
-    return handleUnauthorized();
+    return unauthorized(pathname);
   }
 
   const [username, expiresStr, signature] = parts;
   if (!username || !expiresStr || !signature) {
-    return handleUnauthorized();
+    return unauthorized(pathname);
   }
 
   const expires = parseInt(expiresStr, 10);
   if (isNaN(expires) || expires <= Math.floor(Date.now() / 1000)) {
-    return handleUnauthorized();
+    return unauthorized(pathname);
   }
 
   const secret = process.env.SSO_SALT;
   if (!secret) {
     console.error('[sso] SSO_SALT environment variable is not set');
-    return handleUnauthorized();
+    return unauthorized(pathname);
   }
 
   const payload = `${username}|${expires}`;
   const valid = await verifySignature(payload, signature, secret);
 
-  if (!valid) {
-    return handleUnauthorized();
-  }
-
-  next();
+  return valid ? null : unauthorized(pathname);
 }

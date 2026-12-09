@@ -2,7 +2,7 @@
  * phonetic-input.spec.ts — E2E tests for phonetic input (transliteration) feature.
  *
  * Mocks /api/transliterate via Playwright route interception — tests do not
- * depend on the live Google API or a running Express server.
+ * depend on the live Google API or a running server.
  *
  * Tests load a tiny WAV fixture to transition from StartView → TranscribeView
  * (where TopBar with #btn-settings lives).

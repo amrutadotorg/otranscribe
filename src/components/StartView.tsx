@@ -1,7 +1,7 @@
 /**
  * StartView.tsx — Landing screen with media source selection
  *
- * Uses UrlInputModal instead of native prompt() for YouTube and Vimeo URLs.
+ * Uses UrlInputModal instead of native prompt() for YouTube URLs.
  */
 
 import { useRef, useState } from 'react';
@@ -11,7 +11,6 @@ import type { OtrDocument } from '../types/otr';
 import {
   IconMusic,
   IconBrandYoutube,
-  IconBrandVimeo,
   IconFileImport,
   IconLoader2,
   IconDeviceDesktop,
@@ -23,7 +22,6 @@ import {
   useMediaLoader,
   validateYouTubeUrl,
 } from './start-view/useMediaLoader';
-import { validateVimeoUrl } from '../modules/vimeo/vimeoUrl';
 import { clearAutosave } from '../modules/storage/autosave';
 import UrlInputModal from './UrlInputModal';
 import Tooltip from './Tooltip';
@@ -43,7 +41,7 @@ interface Props {
   onYouTubePendingConsumed?: () => void;
 }
 
-type ModalMode = 'none' | 'youtube' | 'vimeo';
+type ModalMode = 'none' | 'youtube';
 
 export default function StartView({
   settings,
@@ -58,7 +56,7 @@ export default function StartView({
   const { t, tHtml, lang, setLang, availableLanguages } = useTranslation();
   const mediaFileRef = useRef<HTMLInputElement>(null);
   const otrFileRef = useRef<HTMLInputElement>(null);
-  const { loadLocalFile, loadYouTube, loadVimeoFile } = usePlayer();
+  const { loadLocalFile, loadYouTube } = usePlayer();
 
   const [modalMode, setModalMode] = useState<ModalMode>('none');
 
@@ -66,25 +64,17 @@ export default function StartView({
     () => typeof autosaveHtml === 'string' && autosaveHtml.trim().length > 0,
   );
 
-  const {
-    loading,
-    error,
-    vimeoProgress,
-    loadLocal,
-    loadYouTubeUrl,
-    loadVimeoUrl,
-    loadOtr,
-    cancelVimeo,
-  } = useMediaLoader({
-    onNavigate,
-    loadLocalFile,
-    loadYouTube: (url: string) => loadYouTube(url),
-    loadVimeoFile,
-    onOtrLoaded,
-    t,
-    pendingYouTubeUrl,
-    onYouTubePendingConsumed,
-  });
+  const { loading, error, loadLocal, loadYouTubeUrl, loadOtr } = useMediaLoader(
+    {
+      onNavigate,
+      loadLocalFile,
+      loadYouTube: (url: string) => loadYouTube(url),
+      onOtrLoaded,
+      t,
+      pendingYouTubeUrl,
+      onYouTubePendingConsumed,
+    },
+  );
 
   // ─── Autosave recovery handlers ─────────────────────────────────
 
@@ -129,11 +119,6 @@ export default function StartView({
   const handleYouTubeConfirm = (url: string) => {
     setModalMode('none');
     loadYouTubeUrl(url);
-  };
-
-  const handleVimeoConfirm = (url: string) => {
-    setModalMode('none');
-    loadVimeoUrl(url);
   };
 
   // ─── Render ─────────────────────────────────────────────────────
@@ -304,24 +289,6 @@ export default function StartView({
             </span>
           </button>
 
-          {/* Vimeo */}
-          <button
-            className="start-option-btn"
-            onClick={() => {
-              setModalMode('vimeo');
-            }}
-            id="load-vimeo-btn"
-            disabled={loading}
-          >
-            <span className="option-icon">
-              <IconBrandVimeo size={24} />
-            </span>
-            <span className="option-text">
-              <span className="option-title">{t('choose-vimeo')}</span>
-              <span className="option-desc">{t('choose-vimeo-desc')}</span>
-            </span>
-          </button>
-
           {/* Import .otr */}
           <button
             className="start-option-btn"
@@ -343,54 +310,16 @@ export default function StartView({
 
         {loading && (
           <div className="loading-container">
-            {vimeoProgress ? (
-              <div className="vimeo-progress-wrapper">
-                <div className="vimeo-progress-header">
-                  <span className="vimeo-progress-title">
-                    {t('start-loading-vimeo')}&nbsp;
-                    {vimeoProgress.total > 0
-                      ? `${Math.round((vimeoProgress.loaded / vimeoProgress.total) * 100)}%`
-                      : `${(vimeoProgress.loaded / 1_048_576).toFixed(1)} MB`}
-                  </span>
-                  <Tooltip content={t('title-cancel-download')}>
-                    <button
-                      onClick={cancelVimeo}
-                      className="vimeo-cancel-btn"
-                      id="btn-cancel-vimeo"
-                    >
-                      {t('cancel-download')}
-                    </button>
-                  </Tooltip>
-                </div>
-                <div className="progress-track">
-                  <div
-                    className={`progress-fill ${vimeoProgress.total === 0 ? 'indeterminate' : ''}`}
-                    style={{
-                      width:
-                        vimeoProgress.total > 0
-                          ? `${Math.round((vimeoProgress.loaded / vimeoProgress.total) * 100)}%`
-                          : '100%',
-                    }}
-                  />
-                </div>
-                <div className="vimeo-progress-hint">
-                  {t('start-press-esc')}
-                </div>
-              </div>
-            ) : (
-              <>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    marginInlineEnd: 'var(--space-2)',
-                  }}
-                  className="spin"
-                >
-                  <IconLoader2 size={18} />
-                </span>
-                {t('start-loading')}
-              </>
-            )}
+            <span
+              style={{
+                display: 'inline-block',
+                marginInlineEnd: 'var(--space-2)',
+              }}
+              className="spin"
+            >
+              <IconLoader2 size={18} />
+            </span>
+            {t('start-loading')}
           </div>
         )}
       </div>
@@ -403,17 +332,6 @@ export default function StartView({
         description={t('url-youtube-desc')}
         validate={(url) => validateYouTubeUrl(url, t)}
         onConfirm={handleYouTubeConfirm}
-        onCancel={() => setModalMode('none')}
-      />
-
-      {/* Vimeo URL modal */}
-      <UrlInputModal
-        open={modalMode === 'vimeo'}
-        title={t('url-vimeo-title')}
-        placeholder={t('url-vimeo-placeholder')}
-        description={t('url-vimeo-desc')}
-        validate={(url) => validateVimeoUrl(url, t)}
-        onConfirm={handleVimeoConfirm}
         onCancel={() => setModalMode('none')}
       />
     </div>

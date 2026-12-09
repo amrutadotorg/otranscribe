@@ -2,42 +2,42 @@
 
 A free, open-source web application for transcription, inspired by [otranscribe.com](https://otranscribe.com/) and rewritten from scratch on a modern stack.
 
-Load audio/video files (local, YouTube, Vimeo) and transcribe them with a rich text editor that supports inline timestamps. Runs as a PWA with offline support.
-
-> **Note:** Vimeo integration uses a server-side proxy with a `VIMEO_ACCESS_TOKEN` to handle CORS and enable caching. The token is kept on the server and never exposed to the client.
+Load audio/video files (local or YouTube) and transcribe them with a rich text editor that supports inline timestamps. Runs as a PWA with offline support.
 
 ## Tech Stack
 
 - React 19 + TypeScript 6
 - Vite 8 (build + dev server)
 - TipTap 3 (rich text editor with timestamps)
-- Express 5 (server for SSO, Vimeo proxy, transliteration)
+- Bun HTTP server (`Bun.serve`) for SSO and transliteration; no Express
 - Vitest + Playwright (unit + e2e tests)
 
 ## Development
 
-Requires Node `26.14.0` (see `.nvmrc`).
+Requires Bun `1.4.5` (install and script runner) and Node `26.14.0` (see
+`.nvmrc`; Vitest, Playwright and the `tsc`/Vite toolchain run under Node). The
+production image ships Bun only.
 
 ```bash
 nvm use
-npm ci
-cp .env.example .env   # then fill in VIMEO_ACCESS_TOKEN, SSO_SALT
-npm run dev             # Vite dev server (http://localhost:5173)
+bun install --frozen-lockfile --ignore-scripts
+cp .env.example .env   # then fill in SSO_SALT
+bun run dev             # Vite dev server (http://localhost:5173)
 ```
 
-The Express server is a separate build; `dev:server` runs the compiled output, it
-does not watch:
+The server is a separate build; `dev:server` runs the compiled output, it does
+not watch. It requires Bun (no Node/Express runtime):
 
 ```bash
-npm run build:server    # → dist-server/
-npm run dev:server      # Express server
+bun run build:server    # → dist-server/
+bun run dev:server      # compiled server (dist-server/run.js)
 ```
 
 ## Build & Deploy
 
 ```bash
-npm run build           # tsc -b && vite build → dist/
-npm run build:server    # → dist-server/
+bun run build           # tsc -b && vite build → dist/
+bun run build:server    # → dist-server/
 
 # The compose project lives in ~/containers (my_network and the shared
 # anchors are defined there); this repo only contributes a fragment.
@@ -50,14 +50,18 @@ docker exec nginx nginx -t && docker exec nginx nginx -s reload
 After deploying, hard-refresh (Ctrl+Shift+R) or unregister the service worker to
 pick up the new bundle.
 
+The runtime image is `oven/bun:1.4.5-alpine` with only `dist/`, `dist-server/`
+and `package.json` copied in: no installed dependencies, no Node, no npm.
+
 ## Testing
 
 ```bash
-npm run lint            # ESLint
-npm run typecheck       # tsc -b
-npm run test            # Vitest unit tests
-npx playwright install chromium   # once
-npm run test:e2e        # Playwright end-to-end tests
+bun run lint            # ESLint
+bun run typecheck       # tsc -b
+bun run test            # Vitest unit tests
+bun run test:server     # server HTTP seam under Bun (starts the real server)
+bunx playwright install chromium   # once
+bun run test:e2e        # Playwright end-to-end tests
 ```
 
 The full pre-commit gate set (plus `format:check` and `knip`) is in

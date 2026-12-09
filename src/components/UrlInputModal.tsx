@@ -1,7 +1,7 @@
 /**
  * UrlInputModal.tsx — URL input modal to replace browser prompt()
  *
- * Used for YouTube and Vimeo URL entry.
+ * Used for YouTube URL entry.
  * Rendered inline, focusses input on open, submits on Enter.
  */
 

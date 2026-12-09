@@ -3,14 +3,15 @@
 `package.json` → `overrides` is the source of truth for pinned transitive versions.
 These notes explain the non-obvious ones so nobody "cleans them up".
 
-After any `package.json` change: `npm audit`, then check this file before acting on a
+After any `package.json` change: `bun audit`, then check this file before acting on a
 finding.
 
 ## Resolved: `minimatch` DoS (CVE-2026-118764, 2026-10-31)
 
 [minimatch <11.0.1](https://github.com/advisories/GHSA-g3hv-75wg-m249) amplifies
 attacker-supplied glob patterns quadratically when `optimizationLevel >= 2`. All
-dependents still declare `minimatch: ^10`, so `npm audit fix` cannot resolve it.
+dependents still declare `minimatch: ^10`, so an automated audit fix cannot resolve
+it.
 
 ```json
 "overrides": {
@@ -35,7 +36,7 @@ full gate suite passes with it.
 - Chain: `deepmerge` → `@rollup/plugin-node-resolve` → `workbox-build` →
   `vite-plugin-pwa`.
 - Upstream declined to fix ([#273](https://github.com/TehShrike/deepmerge/issues/273),
-  closed). `npm audit fix --force` only offers a breaking downgrade to
+  closed). `bun audit fix --latest` only offers a breaking downgrade to
   `vite-plugin-pwa@0.2.1`.
 - Reachability: build-time only. Workbox merges local plugin options during
   `vite build`; no untrusted request data reaches `mergeObject()`.
@@ -45,19 +46,23 @@ full gate suite passes with it.
 ## Resolved: Brotli decoder RCE (CVE-2026-111497, "Node2Shell", 2026-10-28)
 
 Node.js bundled a vulnerable Brotli decoder (OOB write → potential RCE) through
-24.22.0, fixed in 24.22.1. The base image was moved to Alpine and is now
-`node:26.13.1-alpine`, well past the fix.
+24.22.0, fixed in 24.22.1. The container runtime is Bun
+(`oven/bun:1.4.5-alpine`, JavaScriptCore), so the Node decoder is not in the
+image at all (the base image's `node` symlink is removed in the Dockerfile); the
+host Node used for tests and tooling is 26.14.0, well past the fix.
 
-Residual exposure: outbound `fetch()` of Brotli-compressed responses (Vimeo, Google)
-that undici decompresses. The Express app exposes `GET` routes only and installs no
-body parser, so request-body decompression is not reachable. No Python
-`brotli`/`brotlicffi` is used.
+Residual exposure: outbound `fetch()` of Brotli-compressed responses (Google Input
+Tools). The Bun server serves `GET`/`HEAD` only and never parses a request body,
+so request-body decompression is not reachable. No Python `brotli`/`brotlicffi` is
+used.
 
-**If you add a body parser**, re-read this section before merging.
+**If you add request-body parsing**, re-read this section before merging.
 
 ## Other overrides
 
-`package.json` also pins `body-parser`, `brace-expansion`, `ejs`, `fast-uri`,
-`postcss`, `serialize-javascript`, `undici` and `zod`. Treat the file as authoritative;
+`package.json` also pins `brace-expansion`, `ejs`, `fast-uri`, `postcss`,
+`serialize-javascript`, `undici` and `zod`. Treat the file as authoritative;
 do not remove an override without checking why it was added (see `git log -p --
-package.json`).
+package.json`). The entries that drifted under Bun (`brace-expansion`,
+`serialize-javascript`, `undici`, `minimatch`, `glob`) are pinned to exact versions so
+`bun.lock` matches the versions previously resolved.
