@@ -2,16 +2,14 @@
 
 A free, open-source web application for transcription, inspired by [otranscribe.com](https://otranscribe.com/) and rewritten from scratch on a modern stack.
 
-Load audio/video files (local, YouTube, Vimeo) and transcribe them with a rich text editor that supports inline timestamps. Runs as a PWA with offline support.
-
-> **Note:** Vimeo integration uses a server-side proxy with a `VIMEO_ACCESS_TOKEN` to handle CORS and enable caching. The token is kept on the server and never exposed to the client.
+Load audio/video files (local or YouTube) and transcribe them with a rich text editor that supports inline timestamps. Runs as a PWA with offline support.
 
 ## Tech Stack
 
 - React 19 + TypeScript 6
 - Vite 8 (build + dev server)
 - TipTap 3 (rich text editor with timestamps)
-- Express 5 (server for SSO, Vimeo proxy, transliteration)
+- Express 5 (server for SSO and transliteration)
 - Vitest + Playwright (unit + e2e tests)
 
 ## Development
@@ -21,7 +19,7 @@ Requires Node `26.14.0` (see `.nvmrc`).
 ```bash
 nvm use
 npm ci
-cp .env.example .env   # then fill in VIMEO_ACCESS_TOKEN, SSO_SALT
+cp .env.example .env   # then fill in SSO_SALT
 npm run dev             # Vite dev server (http://localhost:5173)
 ```
 

@@ -34,16 +34,6 @@ Behaviour to preserve:
 - **Fallback default.** If you add a language to `transliterationLanguages.ts`, add
   its label key to `src/l10n/_english.ini` and rebuild locales.
 
-## Vimeo — use the proxy, not the SDK
-
-The official `@vimeo/player` SDK cannot download or expose the stream (CORS, iframe
-only), which breaks IndexedDB caching and offline playback. The working design is:
-
-`vimeoProxy.ts` calls the Vimeo REST API with the server-held `VIMEO_ACCESS_TOKEN`,
-streams the file to the client, and `vimeoCache.ts` stores it in IndexedDB.
-
-**Do not reintroduce `@vimeo/player`.** The token must stay server-side.
-
 ## flushSync in PlayerContext
 
 `PlayerContext.tsx` calls `flushSync` to commit `driverType` before `createPlayer()`
@@ -62,5 +52,4 @@ as user data: any parser change must keep both formats loading. See
 
 The iframe API is loaded dynamically (bundle size), and `YouTubeDriver` implements
 the same `Player` interface as the HTML5 drivers. Source detection/validation lives
-in `src/components/start-view/useMediaLoader.ts`; Vimeo URL validation lives in
-`src/modules/vimeo/vimeoUrl.ts`.
+in `src/components/start-view/useMediaLoader.ts`.

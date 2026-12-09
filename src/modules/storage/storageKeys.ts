@@ -1,5 +1,5 @@
 /**
- * storageKeys.ts — Constants for localStorage/IndexedDB keys
+ * storageKeys.ts — Constants for localStorage keys
  *
  * Mirrors the original localStorageManager key scheme for backwards compatibility.
  */
@@ -19,8 +19,3 @@ export const STORAGE_KEYS = {
   /** Language code */
   LANGUAGE: `${LSM_PREFIX}oTranscribe-language`,
 } as const;
-
-/** IndexedDB database name */
-export const VIMEO_DB_NAME = 'otranscribe-vimeo-cache';
-/** IndexedDB store name for cached Vimeo files */
-export const VIMEO_STORE_NAME = 'files';

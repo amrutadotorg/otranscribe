@@ -85,8 +85,8 @@ Use string-literal unions instead of enums, and put shared interfaces in
 ## Server (`src/server/`)
 
 - Separate TypeScript project (`tsconfig.node.json`) compiled to `dist-server/`.
-- Express with one file per concern (`sso.ts`, `vimeoProxy.ts`,
-  `transliterateProxy.ts`) and wiring in `index.ts`.
+- Express with one file per concern (`sso.ts`, `transliterateProxy.ts`) and
+  wiring in `index.ts`.
 - Configuration comes from `process.env`, loaded once with
   `process.loadEnvFile()` in `index.ts` (it throws if `.env` is missing or
   malformed — the catch there is intentional).

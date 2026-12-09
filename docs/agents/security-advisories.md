@@ -48,9 +48,9 @@ Node.js bundled a vulnerable Brotli decoder (OOB write → potential RCE) throug
 24.22.0, fixed in 24.22.1. The base image was moved to Alpine and is now
 `node:26.13.1-alpine`, well past the fix.
 
-Residual exposure: outbound `fetch()` of Brotli-compressed responses (Vimeo, Google)
-that undici decompresses. The Express app exposes `GET` routes only and installs no
-body parser, so request-body decompression is not reachable. No Python
+Residual exposure: outbound `fetch()` of Brotli-compressed responses (Google Input
+Tools) that undici decompresses. The Express app exposes `GET` routes only and
+installs no body parser, so request-body decompression is not reachable. No Python
 `brotli`/`brotlicffi` is used.
 
 **If you add a body parser**, re-read this section before merging.

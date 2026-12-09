@@ -997,61 +997,12 @@ a:hover {
   color: var(--color-danger);
 }
 
-/* Vimeo Loading Progress */
+/* Loading indicator */
 .loading-container {
   text-align: center;
   margin-top: var(--space-4);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-}
-
-.vimeo-progress-wrapper {
-  width: 100%;
-}
-
-.vimeo-progress-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--space-2);
-}
-
-.vimeo-progress-title {
-  font-weight: 500;
-}
-
-.vimeo-cancel-btn {
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 2px 8px;
-  cursor: pointer;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-.progress-track {
-  height: 8px;
-  background: var(--color-border);
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  background: var(--color-accent);
-  border-radius: 4px;
-  transition: width 0.2s ease;
-}
-
-.progress-fill.indeterminate {
-  animation: indeterminate-bar 1.5s ease-in-out infinite;
-}
-
-.vimeo-progress-hint {
-  margin-top: var(--space-1);
-  font-size: var(--font-size-xs);
-  opacity: 0.7;
 }
 
 /* Settings Panel Components */

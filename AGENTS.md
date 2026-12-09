@@ -1,8 +1,8 @@
 # Transcribe for Amruta.org
 
-Free, open-source transcription PWA: load audio/video (local, YouTube, Vimeo) and
+Free, open-source transcription PWA: load audio/video (local or YouTube) and
 transcribe in a TipTap editor with inline timestamps. React 19 + TypeScript + Vite 8
-frontend, small Express 5 server for SSO and media proxies. Repo
+frontend, small Express 5 server for SSO and the transliteration proxy. Repo
 `amrutadotorg/otranscribe`, branch `main`.
 
 ## Essentials
@@ -35,22 +35,22 @@ Add `npm run test:e2e` when you touch UI or player logic. CI runs the same set p
 
 ## Where to look
 
-| Doc                                                       | Use it for                                                   |
-| --------------------------------------------------------- | ------------------------------------------------------------ |
-| [verification](docs/agents/verification.md)               | What each gate covers, CI parity, when e2e is required       |
-| [architecture](docs/agents/architecture.md)               | Stack, directory map, key files, cross-cutting patterns      |
-| [code-conventions](docs/agents/code-conventions.md)       | Components, state, styling, TypeScript, imports, server      |
-| [testing](docs/agents/testing.md)                         | Vitest/Playwright layout, fixtures, backwards-compat rules   |
-| [i18n](docs/agents/i18n.md)                               | INI format, `t()`/`tHtml()`, adding a language               |
-| [features](docs/agents/features.md)                       | Phonetic input, Vimeo proxy, flushSync, `.otr` compatibility |
-| [deployment](docs/agents/deployment.md)                   | Docker deploy, Dependabot, Node upgrades, nginx              |
-| [security-advisories](docs/agents/security-advisories.md) | Current npm overrides and accepted risks                     |
+| Doc                                                       | Use it for                                                 |
+| --------------------------------------------------------- | ---------------------------------------------------------- |
+| [verification](docs/agents/verification.md)               | What each gate covers, CI parity, when e2e is required     |
+| [architecture](docs/agents/architecture.md)               | Stack, directory map, key files, cross-cutting patterns    |
+| [code-conventions](docs/agents/code-conventions.md)       | Components, state, styling, TypeScript, imports, server    |
+| [testing](docs/agents/testing.md)                         | Vitest/Playwright layout, fixtures, backwards-compat rules |
+| [i18n](docs/agents/i18n.md)                               | INI format, `t()`/`tHtml()`, adding a language             |
+| [features](docs/agents/features.md)                       | Phonetic input, flushSync, `.otr` compatibility            |
+| [deployment](docs/agents/deployment.md)                   | Docker deploy, Dependabot, Node upgrades, nginx            |
+| [security-advisories](docs/agents/security-advisories.md) | Current npm overrides and accepted risks                   |
 
 ## Non-negotiables
 
 - No new dependencies without justification; prefer native browser APIs and what's
   already installed.
-- Never commit `.env` — it is gitignored and holds the Vimeo token and SSO salt.
+- Never commit `.env` — it is gitignored and holds the SSO salt.
 - Commit messages follow Conventional Commits. See
   [git-workflow](docs/agents/git-workflow.md).
 

@@ -33,7 +33,7 @@ next request.
   There is **no `docker-compose.yml`** here and no published host port — nginx
   terminates and proxies, config in
   `~/containers/nginx/sites/transcribe.amruta.org.conf`.
-- `env_file: .env` is required at runtime (Vimeo token, SSO salt).
+- `env_file: .env` is required at runtime (SSO salt).
 
 ## After deploying
 

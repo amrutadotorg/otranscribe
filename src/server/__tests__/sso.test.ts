@@ -102,7 +102,7 @@ describe('ssoMiddleware', () => {
   });
 
   it('returns 401 when no cookie is present (API)', async () => {
-    const req = mockReq('/api/vimeo/download');
+    const req = mockReq('/api/transliterate');
     const res = mockRes();
     await ssoMiddleware(req, res, next);
     expect(next).not.toHaveBeenCalled();

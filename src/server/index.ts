@@ -1,13 +1,13 @@
 /**
  * index.ts — Express server entry point
  *
- * Serves the Vite-built SPA with SSO middleware and Vimeo proxy.
+ * Serves the Vite-built SPA with SSO middleware and the transliteration proxy.
  */
 
 import express from 'express';
 import path from 'node:path';
 import { ssoMiddleware } from './sso.js';
-import { vimeoDownloadHandler } from './vimeoProxy.js';
+import { apiNotFoundHandler } from './apiNotFound.js';
 import { transliterateHandler } from './transliterateProxy.js';
 
 // Load .env if present. Unlike dotenv/config, loadEnvFile throws when the
@@ -36,11 +36,11 @@ app.get('/health', (_req, res) => {
 // SSO middleware — applied to all routes
 app.use(ssoMiddleware);
 
-// Vimeo download proxy
-app.get('/api/vimeo/download', vimeoDownloadHandler);
-
 // Transliteration proxy (phonetic input)
 app.get('/api/transliterate', transliterateHandler);
+
+// Unknown API paths answer 404 instead of falling through to the app shell.
+app.use('/api', apiNotFoundHandler);
 
 const distDir = path.join(__dirname, '../dist');
 
