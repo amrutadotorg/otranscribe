@@ -3,8 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * Playwright E2E test configuration
  *
- * Run: npm run test:e2e
- * Prerequisite: npm run dev (or nohup npm run dev &)
+ * Run: bun run test:e2e
+ * Prerequisite: bun run dev (or nohup bun run dev &)
  */
 export default defineConfig({
   testDir: './e2e',
@@ -33,7 +33,7 @@ export default defineConfig({
 
   // Start the dev server if not already running
   webServer: {
-    command: 'npm run dev',
+    command: 'bun run dev',
     url: 'http://localhost:5173',
     // Reuse existing server to avoid killing nohup process
     reuseExistingServer: true,

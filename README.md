@@ -14,28 +14,30 @@ Load audio/video files (local or YouTube) and transcribe them with a rich text e
 
 ## Development
 
-Requires Node `26.14.0` (see `.nvmrc`).
+Requires Bun `1.4.5` (install and script runner) and Node `26.14.0` (see
+`.nvmrc`; Vitest, Playwright and the `tsc`/Vite toolchain run under Node). The
+production image ships Bun only.
 
 ```bash
 nvm use
-npm ci
+bun install --frozen-lockfile --ignore-scripts
 cp .env.example .env   # then fill in SSO_SALT
-npm run dev             # Vite dev server (http://localhost:5173)
+bun run dev             # Vite dev server (http://localhost:5173)
 ```
 
 The Express server is a separate build; `dev:server` runs the compiled output, it
 does not watch:
 
 ```bash
-npm run build:server    # → dist-server/
-npm run dev:server      # Express server
+bun run build:server    # → dist-server/
+bun run dev:server      # Express server
 ```
 
 ## Build & Deploy
 
 ```bash
-npm run build           # tsc -b && vite build → dist/
-npm run build:server    # → dist-server/
+bun run build           # tsc -b && vite build → dist/
+bun run build:server    # → dist-server/
 
 # The compose project lives in ~/containers (my_network and the shared
 # anchors are defined there); this repo only contributes a fragment.
@@ -51,11 +53,11 @@ pick up the new bundle.
 ## Testing
 
 ```bash
-npm run lint            # ESLint
-npm run typecheck       # tsc -b
-npm run test            # Vitest unit tests
-npx playwright install chromium   # once
-npm run test:e2e        # Playwright end-to-end tests
+bun run lint            # ESLint
+bun run typecheck       # tsc -b
+bun run test            # Vitest unit tests
+bunx playwright install chromium   # once
+bun run test:e2e        # Playwright end-to-end tests
 ```
 
 The full pre-commit gate set (plus `format:check` and `knip`) is in

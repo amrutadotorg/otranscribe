@@ -93,15 +93,15 @@ Use string-literal unions instead of enums, and put shared interfaces in
 - Existing routes are `GET` only and no body parser is installed. If you add a
   body parser, revisit the Brotli notes in
   [security-advisories](security-advisories.md).
-- `npm run dev:server` runs the compiled output; rebuild with
-  `npm run build:server` after edits.
+- `bun run dev:server` runs the compiled output; rebuild with
+  `bun run build:server` after edits.
 
 ## Dependencies
 
 - Justify each new dependency; prefer platform APIs or an installed package.
 - The PWA ships to users: dynamic-import large optional features (the YouTube
   iframe API is the precedent).
-- Run `npm audit` after changing `package.json` and check the accepted-risk list in
+- Run `bun audit` after changing `package.json` and check the accepted-risk list in
   [security-advisories](security-advisories.md) before "fixing" anything.
 - TipTap and Floating UI have tight peer ranges — check compatibility before
   bumping React.

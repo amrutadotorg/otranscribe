@@ -5,7 +5,7 @@
 After the five gates in [verification](verification.md) pass:
 
 ```bash
-npm run format          # auto-fix before committing
+bun run format          # auto-fix before committing
 git add -A
 git commit -m "<type>: <short description>"
 git push
@@ -37,7 +37,7 @@ Examples:
   requirement and GitHub prints a "Bypassed rule violations" notice; CI then runs on
   the pushed commit rather than before merge. Don't treat a bypass as a green build.
 - Commits that touch `docker-compose.prod.yml` or `.github/*.yml` must pass
-  `npx prettier --check .` (see [verification](verification.md)).
+  `bunx prettier --check .` (see [verification](verification.md)).
 
 ## Never commit
 

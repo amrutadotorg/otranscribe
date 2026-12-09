@@ -7,15 +7,18 @@ frontend, small Express 5 server for SSO and the transliteration proxy. Repo
 
 ## Essentials
 
-- **Package manager:** npm only. Use `npm ci` — the lockfile is committed.
-- **Node:** `26.14.0`, pinned in `.nvmrc`. Run `nvm use` before `npm ci`.
-- **Typecheck:** `npm run typecheck` (`tsc -b`). Do **not** use `npx tsc --noEmit`:
-  the root `tsconfig.json` is solution-style (`files: []`), so it compiles zero files
-  and exits 0.
-- **Server has a separate build:** `npm run build:server` → `dist-server/`.
-  `npm run server` and `npm run dev:server` execute that output; neither rebuilds or
-  watches.
-- **Locales are generated:** edit `src/l10n/*.ini`, then `npm run build:locale`.
+- **Package manager:** Bun `1.4.5`. Use
+  `bun install --frozen-lockfile --ignore-scripts` — `bun.lock` is committed and
+  lifecycle scripts stay blocked.
+- **Node:** `26.14.0`, pinned in `.nvmrc`. Node still runs Vitest, Playwright and
+  the `tsc`/Vite toolchain. Run `nvm use` before the gates.
+- **Typecheck:** `bun run typecheck` (`tsc -b`). Do **not** use
+  `bunx tsc --noEmit`: the root `tsconfig.json` is solution-style (`files: []`), so
+  it compiles zero files and exits 0.
+- **Server has a separate build:** `bun run build:server` → `dist-server/`.
+  `bun run server` and `bun run dev:server` execute that output; neither rebuilds or
+  watches. The container runs it with Bun; local Node execution still works.
+- **Locales are generated:** edit `src/l10n/*.ini`, then `bun run build:locale`.
   Never edit `public/locales/` by hand.
 
 ## Before you finish
@@ -23,14 +26,14 @@ frontend, small Express 5 server for SSO and the transliteration proxy. Repo
 All five must pass. Fix failures — don't report them and move on.
 
 ```bash
-npm run format:check
-npm run lint
-npm run typecheck
-npm run test
-npx knip
+bun run format:check
+bun run lint
+bun run typecheck
+bun run test
+bunx knip
 ```
 
-Add `npm run test:e2e` when you touch UI or player logic. CI runs the same set plus
+Add `bun run test:e2e` when you touch UI or player logic. CI runs the same set plus
 `vite build` and `docker build`. Details: [verification](docs/agents/verification.md).
 
 ## Where to look
@@ -44,7 +47,7 @@ Add `npm run test:e2e` when you touch UI or player logic. CI runs the same set p
 | [i18n](docs/agents/i18n.md)                               | INI format, `t()`/`tHtml()`, adding a language             |
 | [features](docs/agents/features.md)                       | Phonetic input, flushSync, `.otr` compatibility            |
 | [deployment](docs/agents/deployment.md)                   | Docker deploy, Dependabot, Node upgrades, nginx            |
-| [security-advisories](docs/agents/security-advisories.md) | Current npm overrides and accepted risks                   |
+| [security-advisories](docs/agents/security-advisories.md) | Current overrides and accepted risks                       |
 
 ## Non-negotiables
 

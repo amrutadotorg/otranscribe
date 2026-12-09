@@ -26,6 +26,9 @@ next request.
 
 - Image `transcribe:prod`, built locally (`pull_policy: never`), so DIUN is disabled
   for it via a label. Its base image is watched separately (see below).
+- Both stages use `oven/bun:1.4.5-alpine`; the runtime image has **no Node binary**
+  and installs dependencies from `bun.lock` with
+  `bun install --frozen-lockfile --ignore-scripts`.
 - Service name and container name: `transcribe`.
 - Pinned at `192.168.1.110` on `my_network`; nginx caches upstream IPs at config load,
   so the address must not drift.
@@ -34,6 +37,7 @@ next request.
   terminates and proxies, config in
   `~/containers/nginx/sites/transcribe.amruta.org.conf`.
 - `env_file: .env` is required at runtime (SSO salt).
+- The image healthcheck runs `bun -e` and probes `/health`; it needs no curl/wget.
 
 ## After deploying
 
@@ -45,8 +49,8 @@ worker when verifying a deploy.
 
 `.github/dependabot.yml` opens PRs **monthly** for two ecosystems:
 
-- **npm** — patch and minor grouped into one PR; majors separate.
-- **docker** — the pinned `node:<version>-alpine` tag.
+- **bun** — patch and minor grouped into one PR; majors separate.
+- **docker** — the pinned `oven/bun:<version>-alpine` tag.
 
 CI lints, tests, builds the app, runs e2e and runs `docker build` on every PR, so a
 green PR is safe to merge.
@@ -55,8 +59,7 @@ After merging:
 
 ```bash
 git pull origin main
-nvm use && npm ci
-
+nvm use && bun install --frozen-lockfile
 cd ~/containers
 docker compose --progress=plain build transcribe
 docker compose up -d --force-recreate transcribe
@@ -64,42 +67,43 @@ docker exec nginx nginx -t && docker exec nginx nginx -s reload
 uv run --project ~/SCRIPTS/py_amr -m waf.purge_cache --host transcribe.amruta.org
 ```
 
-## Node runtime pins
+## Runtime pins
 
 These move together; CI reads `.nvmrc`, so a mismatch surfaces as a confusing build
 failure rather than a clear error.
 
-| File                             | Value                        | Changes when                            |
-| -------------------------------- | ---------------------------- | --------------------------------------- |
-| `.nvmrc`                         | `26.14.0` (also CI's source) | every bump                              |
-| `package.json` → `engines.node`  | `>=26`                       | major only                              |
-| `Dockerfile` → both `FROM` lines | `node:26.14.0-alpine`        | every bump                              |
-| `Dockerfile` → `npm install -g`  | `npm@12.0.1` (both stages)   | only to override the bundled npm        |
-| `package.json` → `@types/node`   | `^26.6.6`                    | major only (patch/minor via Dependabot) |
+| File                              | Value                        | Changes when                            |
+| --------------------------------- | ---------------------------- | --------------------------------------- |
+| `.nvmrc`                          | `26.14.0` (also CI's source) | every Node bump                         |
+| `package.json` → `engines.node`   | `>=26`                       | major only                              |
+| `package.json` → `packageManager` | `bun@1.4.5`                  | every Bun bump                          |
+| `Dockerfile` → both `FROM` lines  | `oven/bun:1.4.5-alpine`      | every Bun bump                          |
+| `package.json` → `@types/node`    | `^26.6.6`                    | major only (patch/minor via Dependabot) |
 
-Outside the repo, the host's nvm `default` alias must match: `.nvmrc` drives CI
-and the containers, nvm drives local `npm ci`/dev/tests. Bump it in the same
-pass — `nvm install <ver> && nvm use && nvm alias default <ver>` (an install
-alone does not move the `default` alias when one already exists). nvm is the
-only Node on the host since 2026-12-01. Cross-stack rationale:
-`~/containers/docs/agents/diun.md`.
+Node remains a host requirement for Vitest, Playwright, `tsc` and Vite, and for
+`bun run` to execute those tools. The production image ships Bun only. Outside the
+repo, the host's nvm `default` alias must match `.nvmrc`: `.nvmrc` drives CI, nvm
+drives local tests. Bump it in the same pass —
+`nvm install <ver> && nvm use && nvm alias default <ver>` (an install alone does not
+move the `default` alias when one already exists). nvm is the only Node on the host
+since 2026-12-01. Cross-stack rationale: `~/containers/docs/agents/diun.md`.
 
 ## Two signals, two actions
 
 **Dependabot PR (docker ecosystem)** — the tag string changed. Merge, then run the
 post-merge workflow above.
 
-**DIUN notification for `node:26-alpine`** — the floating tag's digest changed. That
-can mean a new Node release _or_ an upstream rebuild of the same version (Alpine
-patch, bundled npm). Check which:
+**DIUN notification for `oven/bun:1-alpine`** — the floating tag's digest changed.
+That can mean a new Bun release _or_ an upstream rebuild of the same version (Alpine
+patch). Check which:
 
 ```bash
-curl -s "https://hub.docker.com/v2/repositories/library/node/tags?page_size=100&name=26." \
+curl -s "https://hub.docker.com/v2/repositories/oven/bun/tags?page_size=100&name=1." \
   | python3 -c "import sys,json;print('\n'.join(t['name'] for t in json.load(sys.stdin)['results']))"
 ```
 
-- **Newer version exists** → bump the pins above **and the host** (`nvm install
-<ver> && nvm use && nvm alias default <ver>`), merge, deploy.
+- **Newer version exists** → bump the pins above and regenerate `bun.lock` if the
+  Bun major changes, merge, deploy.
 - **Same version** → no file changes and nothing to commit; just rebuild so the image
   picks up the refreshed base:
 
@@ -116,14 +120,22 @@ Verify the base actually moved before deploying:
 
 ```bash
 docker history --format '{{.CreatedBy}}' transcribe:prod | grep -o 'alpine-minirootfs-[0-9.]*-aarch64'
-docker run --rm --entrypoint node transcribe:prod -v   # expect the pinned version
+docker run --rm --entrypoint bun transcribe:prod -v       # expect the pinned Bun
 ```
+
+## Bun upgrade (e.g. 1.4 → 1.5)
+
+Bump `packageManager` and both `Dockerfile` `FROM` lines together, then
+`bun install --ignore-scripts` to refresh `bun.lock`, run the gates and deploy. DIUN
+watches the floating `oven/bun:1-alpine` tag, so patch/minor upgrades need no
+outside-repo change.
 
 ## Node major upgrade (e.g. 26 → 28)
 
-Same pins, plus one file **outside this repo**: DIUN watches the floating tag, so
-`~/containers/diun/custom-images.yml` must follow, or DIUN keeps watching an EOL tag
-and silently stops reporting.
+Node still runs local tests and tooling, so update `.nvmrc`, `engines.node` and
+`@types/node`, and the host nvm default. Separately, `~/containers/diun/custom-images.yml`
+still watches `node:26-alpine` for the other stacks; keep that entry current or DIUN
+keeps watching an EOL tag and silently stops reporting for them.
 
 ```bash
 cd ~/containers/diun && git pull
