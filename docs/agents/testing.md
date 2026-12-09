@@ -11,9 +11,28 @@ true` so `describe`/`it`/`expect` need no import.
 - Per-file environment override when needed (e.g. `src/__tests__/contrast.test.ts`
   uses `@vitest-environment node` because it only reads CSS text).
 
-Current coverage lives in `audio-engine/`, `editor/`, `file-io/`, `settings/`,
-`server/` and `src/__tests__/`. New domain logic belongs in a `__tests__/` folder
-alongside it — not in `e2e/`.
+Current coverage lives in `audio-engine/`, `editor/`, `file-io/`, `settings/` and
+`src/__tests__/`; the server is covered by the seam below. New domain logic
+belongs in a `__tests__/` folder alongside it — not in `e2e/`.
+
+## Server seam — Bun
+
+`src/server/__tests__/http.test.ts` is the only server test and the behavioral
+contract for routing, cache headers and the SSO gate. It is not a Vitest test:
+
+- Runs under Bun (`bun:test`) via `bun run test:server`.
+- Starts the real server with `startServer({ port: 0, distDir })` on an
+  ephemeral port and speaks HTTP over `fetch`; no fabricated Request/Response
+  objects.
+- Builds its own temp `distDir` (`index.html`, `assets/app.js`,
+  `locales/en-US.ini`, `manifest.webmanifest`) with `fs.mkdtemp`, then removes
+  it. It does not need a prior Vite build.
+- Stubs only the Google Input Tools upstream fetch; local requests pass through.
+- Excluded from Vitest (`vite.config.ts` → `test.exclude`) and from both
+  TypeScript projects.
+
+When the server implementation changes, keep this file untouched except for
+behavior the contract deliberately gains.
 
 ## E2E tests — Playwright
 

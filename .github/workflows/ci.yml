@@ -27,6 +27,9 @@ jobs:
 
       - run: bun install --frozen-lockfile --ignore-scripts
 
+      # HTTP seam for the server: runs the real server under Bun.
+      - run: bun run test:server
+
       - run: bun run lint
 
       - run: bun run format:check

@@ -30,7 +30,7 @@ does not watch:
 
 ```bash
 bun run build:server    # → dist-server/
-bun run dev:server      # Express server
+bun run dev:server      # compiled server (dist-server/run.js)
 ```
 
 ## Build & Deploy
@@ -56,6 +56,7 @@ pick up the new bundle.
 bun run lint            # ESLint
 bun run typecheck       # tsc -b
 bun run test            # Vitest unit tests
+bun run test:server     # server HTTP seam under Bun (starts the real server)
 bunx playwright install chromium   # once
 bun run test:e2e        # Playwright end-to-end tests
 ```

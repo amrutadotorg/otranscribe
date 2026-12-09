@@ -16,20 +16,23 @@ frontend, small Express 5 server for SSO and the transliteration proxy. Repo
   `bunx tsc --noEmit`: the root `tsconfig.json` is solution-style (`files: []`), so
   it compiles zero files and exits 0.
 - **Server has a separate build:** `bun run build:server` → `dist-server/`.
-  `bun run server` and `bun run dev:server` execute that output; neither rebuilds or
-  watches. The container runs it with Bun; local Node execution still works.
+  `bun run server` and `bun run dev:server` execute `dist-server/run.js`; neither
+  rebuilds or watches. `src/server/index.ts` exports `startServer()` and has no
+  import-time side effects; `run.ts` is the process entry. The container runs it
+  with Bun; local Node execution still works.
 - **Locales are generated:** edit `src/l10n/*.ini`, then `bun run build:locale`.
   Never edit `public/locales/` by hand.
 
 ## Before you finish
 
-All five must pass. Fix failures — don't report them and move on.
+All six must pass. Fix failures — don't report them and move on.
 
 ```bash
 bun run format:check
 bun run lint
 bun run typecheck
 bun run test
+bun run test:server
 bunx knip
 ```
 

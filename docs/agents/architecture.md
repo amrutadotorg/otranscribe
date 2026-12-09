@@ -13,7 +13,7 @@
 | Server      | Express 5, separate TS project → `dist-server/`                           |
 | PWA         | `vite-plugin-pwa` (Workbox)                                               |
 | i18n        | Custom INI parser, per-language files                                     |
-| Tests       | Vitest (jsdom) + Playwright (chromium)                                    |
+| Tests       | Vitest (jsdom) + Playwright (chromium) + Bun (server seam)                |
 
 ## Directory map
 
@@ -34,7 +34,7 @@ src/
 │   ├── settings/             useSettings hook + defaults
 │   ├── storage/              autosave, backups, migration
 │   └── shell/                i18n context/parser, URL params
-├── server/                   Express: index, sso, transliterateProxy
+├── server/                   Express: index (app factory/startServer), run (entry)
 └── types/                    shared .d.ts (otr, player, settings)
 ```
 

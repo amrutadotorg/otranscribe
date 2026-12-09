@@ -8,7 +8,8 @@ Every task ends with the same five gates. They are fast; run them, don't guess.
 | 2   | `bun run lint`         | ESLint on `src/**/*.{ts,tsx}` only                               |
 | 3   | `bun run typecheck`    | `tsc -b` over `tsconfig.app.json` + `tsconfig.node.json`         |
 | 4   | `bun run test`         | Vitest single run                                                |
-| 5   | `bunx knip`            | Unused files, exports and dependencies                           |
+| 5   | `bun run test:server`  | Server HTTP seam under Bun (`bun:test`)                          |
+| 6   | `bunx knip`            | Unused files, exports and dependencies                           |
 
 ## Gate notes
 
@@ -31,9 +32,16 @@ at the root is a no-op that exits 0.
 server exports won't be reported. Knip runs under Node — if it crashes with an
 array-buffer or ABI error, check `node -v` against `.nvmrc`.
 
-**Bun installs, Node runs the tools.** `bun run <script>` reads `package.json`, but
-Vitest, Playwright, `tsc` and Vite still execute under Node. That split is deliberate
-until the server moves off Express; the container itself ships Bun only.
+**Bun installs, Node runs the tools, Bun runs the server seam.** `bun run
+<script>` reads `package.json`, but Vitest, Playwright, `tsc` and Vite still
+execute under Node. `bun run test:server` is the exception: it starts the real
+server on an ephemeral port under Bun and talks to it over `fetch`. That split is
+deliberate until the server moves off Express; the container itself ships Bun
+only.
+
+**The server seam test is excluded from Vitest** (`vite.config.ts` →
+`test.exclude`) and from both `tsconfig` projects. It needs Bun on `PATH`; run it
+with `bun run test:server`, never `vitest`.
 
 ## When e2e is required
 
@@ -51,8 +59,9 @@ is already running, so no manual `bun run dev` is needed.
 `.github/workflows/ci.yml` runs, on every push and PR to `main`:
 
 ```text
-bun install --frozen-lockfile → lint → format:check → test → build (tsc -b && vite build)
-      → knip → playwright install chromium → test:e2e → docker build
+bun install --frozen-lockfile → test:server → lint → format:check → test
+      → build (tsc -b && vite build) → knip → playwright install chromium
+      → test:e2e → docker build
 ```
 
 Green CI is the same bar as local verification, plus the production bundle and
