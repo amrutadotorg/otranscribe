@@ -10,6 +10,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { AppView } from '../../App';
 import type { OtrDocument } from '../../types/otr';
 import { importOtrFile } from '../../modules/file-io/importFile';
+import { parseHlsUrl } from '../../modules/hls/hlsUrl';
+import { resolveHlsInput } from '../../modules/hls/bunnyResolver';
 
 // ── URL validator (pure function, exported for UrlInputModal) ──────
 
@@ -33,6 +35,7 @@ interface UseMediaLoaderOptions {
   onNavigate: (view: AppView) => void;
   loadLocalFile: (file: File) => Promise<void>;
   loadYouTube: (url: string) => Promise<void>;
+  loadHls: (url: string, name: string) => Promise<void>;
   onOtrLoaded: (doc: OtrDocument) => void;
   t: (key: string) => string;
   pendingYouTubeUrl?: string | null;
@@ -44,6 +47,7 @@ interface UseMediaLoaderReturn {
   error: string | null;
   loadLocal(file: File): Promise<void>;
   loadYouTubeUrl(url: string): Promise<void>;
+  loadHlsUrl(url: string): Promise<void>;
   loadOtr(file: File): Promise<void>;
 }
 
@@ -53,6 +57,7 @@ export function useMediaLoader({
   onNavigate,
   loadLocalFile,
   loadYouTube,
+  loadHls,
   onOtrLoaded,
   t,
   pendingYouTubeUrl,
@@ -108,6 +113,34 @@ export function useMediaLoader({
     [navigateAndWait, loadYouTube, t],
   );
 
+  // ── loadHlsUrl ─────────────────────────────────────────────────────
+
+  const loadHlsUrl = useCallback(
+    async (url: string) => {
+      setError(null);
+      setLoading(true);
+      try {
+        const input = parseHlsUrl(url);
+        if (!input) {
+          setError(t('error-hls-url'));
+          return;
+        }
+
+        // Resolve Bunny links and preflight the playlist before navigating, so
+        // network/CORS failures stay visible on the start screen.
+        const { playlistUrl, title } = await resolveHlsInput(input);
+        await navigateAndWait();
+        await loadHls(playlistUrl, title);
+      } catch (err) {
+        setError(t('error-hls-load'));
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [navigateAndWait, loadHls, t],
+  );
+
   // ── loadOtr ────────────────────────────────────────────────────────
 
   const loadOtr = useCallback(
@@ -149,6 +182,7 @@ export function useMediaLoader({
     error,
     loadLocal,
     loadYouTubeUrl,
+    loadHlsUrl,
     loadOtr,
   };
 }

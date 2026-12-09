@@ -2,13 +2,14 @@
 
 A free, open-source web application for transcription, inspired by [otranscribe.com](https://otranscribe.com/) and rewritten from scratch on a modern stack.
 
-Load audio/video files (local or YouTube) and transcribe them with a rich text editor that supports inline timestamps. Runs as a PWA with offline support.
+Load audio/video files (local, YouTube, or Bunny/HLS) and transcribe them with a rich text editor that supports inline timestamps. Runs as a PWA with offline support for local media.
 
 ## Tech Stack
 
 - React 19 + TypeScript 6
 - Vite 8 (build + dev server)
 - TipTap 3 (rich text editor with timestamps)
+- HLS playback via native Safari/iOS or lazy-loaded `hls.js` (Bunny Stream links resolve client-side)
 - Bun HTTP server (`Bun.serve`) for SSO and transliteration; no Express
 - Vitest + Playwright (unit + e2e tests)
 
