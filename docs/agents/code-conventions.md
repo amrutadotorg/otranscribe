@@ -69,8 +69,8 @@ and `tsconfig.node.json`. What is actually enforced:
 - ESLint: `@typescript-eslint/no-explicit-any` is a **warning**, not an error.
 
 Consequences: assume `null`/`undefined` are possible only where you said so — the
-compiler will not force you. Prefer `unknown` over `any`; the one accepted `as any`
-is in `src/server/__tests__/sso.test.ts` for a Node crypto shim. Don't add more.
+compiler will not force you. Prefer `unknown` over `any`; no `as any` exceptions
+are currently accepted.
 Use string-literal unions instead of enums, and put shared interfaces in
 `src/types/*.d.ts`.
 
@@ -85,16 +85,19 @@ Use string-literal unions instead of enums, and put shared interfaces in
 ## Server (`src/server/`)
 
 - Separate TypeScript project (`tsconfig.node.json`) compiled to `dist-server/`.
-- Express with one file per concern (`sso.ts`, `transliterateProxy.ts`) and
-  wiring in `index.ts`.
+- Express with one file per concern (`sso.ts`, `transliterateProxy.ts`).
+  `index.ts` exports `startServer()` (no import-time side effects); `run.ts` is
+  the process entry that loads env and logs the startup line.
 - Configuration comes from `process.env`, loaded once with
-  `process.loadEnvFile()` in `index.ts` (it throws if `.env` is missing or
+  `process.loadEnvFile()` in `run.ts` (it throws if `.env` is missing or
   malformed — the catch there is intentional).
 - Existing routes are `GET` only and no body parser is installed. If you add a
   body parser, revisit the Brotli notes in
   [security-advisories](security-advisories.md).
-- `bun run dev:server` runs the compiled output; rebuild with
+- `bun run dev:server` runs the compiled `dist-server/run.js`; rebuild with
   `bun run build:server` after edits.
+- Server behavior is pinned by the HTTP seam test — see
+  [testing](testing.md#server-seam--bun).
 
 ## Dependencies
 
