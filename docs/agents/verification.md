@@ -1,12 +1,12 @@
 # Verification
 
-Every task ends with the same five gates. They are fast; run them, don't guess.
+Every task ends with the same six gates. They are fast; run them, don't guess.
 
 | #   | Command                | What it covers                                                   |
 | --- | ---------------------- | ---------------------------------------------------------------- |
 | 1   | `bun run format:check` | Prettier over **the whole repo**, including `.yml`/`.json`/`.md` |
 | 2   | `bun run lint`         | ESLint on `src/**/*.{ts,tsx}` only                               |
-| 3   | `bun run typecheck`    | `tsc -b` over `tsconfig.app.json` + `tsconfig.node.json`         |
+| 3   | `bun run typecheck`    | `tsc -b` (app + server) and `tsc --noEmit` (server seam)         |
 | 4   | `bun run test`         | Vitest single run                                                |
 | 5   | `bun run test:server`  | Server HTTP seam under Bun (`bun:test`)                          |
 | 6   | `bunx knip`            | Unused files, exports and dependencies                           |
@@ -23,8 +23,11 @@ before committing.
 lint does not mean `scripts/build-locale.mjs` is correct. `no-explicit-any` is a
 **warning**, so a clean run can still contain `any`.
 
-**Typecheck runs project builds.** `tsc -b` is incremental and caches in
-`node_modules/.tmp/`; it is the only command that actually checks types. The root
+**Typecheck runs project builds and the seam project.** `tsc -b` is incremental
+and caches in `node_modules/.tmp/`; it builds `tsconfig.app.json` and
+`tsconfig.node.json`. The second command,
+`tsc --noEmit -p tsconfig.server-test.json`, typechecks the server seam test
+(`src/server/__tests__`), which the build projects exclude. The root
 `tsconfig.json` has `files: []` and only `references`, which is why `tsc --noEmit`
 at the root is a no-op that exits 0.
 
@@ -39,15 +42,17 @@ an ephemeral port and talks to it over `fetch`. The container ships Bun only,
 with no installed dependency tree.
 
 `tsconfig.app.json` excludes `src/server`; `tsconfig.node.json` compiles it with
-`types: ["node", "bun"]`. The seam test is excluded from both.
+`types: ["node", "bun"]` and excludes `src/server/__tests__`. The seam test is
+typechecked separately by `tsconfig.server-test.json`.
 
 **The server seam test is excluded from Vitest** (`vite.config.ts` →
-`test.exclude`) and from both `tsconfig` projects. It needs Bun on `PATH`; run it
-with `bun run test:server`, never `vitest`.
+`test.exclude`) and from the two build projects, but `bun run typecheck` checks it
+via `tsconfig.server-test.json`. It needs Bun on `PATH`; run it with
+`bun run test:server`, never `vitest`.
 
 ## When e2e is required
 
-Run `bun run test:e2e` in addition to the five gates whenever the change touches:
+Run `bun run test:e2e` in addition to the six gates whenever the change touches:
 
 - anything under `src/components/` or `src/modules/editor/`,
 - player logic (`src/modules/audio-engine/`),
@@ -61,8 +66,8 @@ is already running, so no manual `bun run dev` is needed.
 `.github/workflows/ci.yml` runs, on every push and PR to `main`:
 
 ```text
-bun install --frozen-lockfile → test:server → lint → format:check → test
-      → build (tsc -b && vite build) → knip → playwright install chromium
+bun install --frozen-lockfile --ignore-scripts → test:server → lint → format:check
+      → test → build (tsc -b && vite build) → knip → playwright install chromium
       → test:e2e → docker build
 ```
 

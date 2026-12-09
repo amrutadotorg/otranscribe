@@ -60,8 +60,8 @@ used.
 
 ## Other overrides
 
-`package.json` also pins `body-parser`, `brace-expansion`, `ejs`, `fast-uri`,
-`postcss`, `serialize-javascript`, `undici` and `zod`. Treat the file as authoritative;
+`package.json` also pins `brace-expansion`, `ejs`, `fast-uri`, `postcss`,
+`serialize-javascript`, `undici` and `zod`. Treat the file as authoritative;
 do not remove an override without checking why it was added (see `git log -p --
 package.json`). The entries that drifted under Bun (`brace-expansion`,
 `serialize-javascript`, `undici`, `minimatch`, `glob`) are pinned to exact versions so

@@ -77,27 +77,50 @@ function resolvePath(distDir: string, pathname: string): string | null {
 
 /** Serve one file with the given cache policy; missing files answer 404. */
 async function fileResponse(
+  req: Request,
   filePath: string,
   cacheControl: string,
 ): Promise<Response> {
   const file = Bun.file(filePath);
   if (!(await file.exists())) return notFound();
 
+  // HTTP validators: a stable ETag from size + mtime lets clients revalidate.
+  const etag = `"${file.size.toString(16)}-${Math.floor(file.lastModified).toString(16)}"`;
+  const lastModified = new Date(file.lastModified).toUTCString();
+
+  const ifNoneMatch = req.headers.get('if-none-match');
+  const ifModifiedSince = req.headers.get('if-modified-since');
+  const notModified =
+    (ifNoneMatch !== null && ifNoneMatch === etag) ||
+    (ifNoneMatch === null &&
+      ifModifiedSince !== null &&
+      Math.floor(file.lastModified / 1000) * 1000 <=
+        Date.parse(ifModifiedSince));
+
+  if (notModified) {
+    return new Response(null, {
+      status: 304,
+      headers: {
+        etag,
+        'last-modified': lastModified,
+        'cache-control': cacheControl,
+      },
+    });
+  }
+
   return new Response(file, {
     headers: {
       'content-type': file.type || 'application/octet-stream',
       'content-length': String(file.size),
       'cache-control': cacheControl,
+      etag,
+      'last-modified': lastModified,
     },
   });
 }
 
-/** The SPA shell; extension-less paths are client-side routes. */
-async function appShell(distDir: string): Promise<Response> {
-  return fileResponse(path.join(distDir, 'index.html'), NO_CACHE);
-}
-
 async function serveStatic(
+  req: Request,
   distDir: string,
   pathname: string,
 ): Promise<Response> {
@@ -106,23 +129,23 @@ async function serveStatic(
 
   // 1. Hashed assets — long-lived immutable cache.
   if (pathname.startsWith('/assets/')) {
-    return fileResponse(filePath, IMMUTABLE_CACHE);
+    return fileResponse(req, filePath, IMMUTABLE_CACHE);
   }
 
   // 2. Locale files (no hash in the name, must always be fresh).
   if (pathname.startsWith('/locales/')) {
-    return fileResponse(filePath, NO_CACHE);
+    return fileResponse(req, filePath, NO_CACHE);
   }
 
   // 3. A file-like path must resolve to a real file, otherwise 404 — never
   //    the shell (a missing bundle must not become HTML).
   const lastSegment = pathname.slice(pathname.lastIndexOf('/') + 1);
   if (lastSegment.includes('.')) {
-    return fileResponse(filePath, NO_CACHE);
+    return fileResponse(req, filePath, NO_CACHE);
   }
 
   // 4. Extension-less paths are app routes.
-  return appShell(distDir);
+  return fileResponse(req, path.join(distDir, 'index.html'), NO_CACHE);
 }
 
 async function route(req: Request, distDir: string): Promise<Response> {
@@ -150,7 +173,7 @@ async function route(req: Request, distDir: string): Promise<Response> {
     return Response.json({ error: 'Not found' }, { status: 404 });
   }
 
-  return serveStatic(distDir, pathname);
+  return serveStatic(req, distDir, pathname);
 }
 
 export async function startServer(
