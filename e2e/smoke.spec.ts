@@ -35,23 +35,24 @@ test.describe('Start screen', () => {
     await expect(page.locator('h1')).toContainText('Transcribe');
   });
 
-  test('shows all 4 media source buttons', async ({ page }) => {
+  test('shows local file, YouTube and .otr import only', async ({ page }) => {
     await loadApp(page);
     await expect(page.locator('#load-local-file-btn')).toBeVisible({
       timeout: 10000,
     });
     await expect(page.locator('#load-youtube-btn')).toBeVisible();
-    await expect(page.locator('#load-vimeo-btn')).toBeVisible();
     await expect(page.locator('#import-otr-btn')).toBeVisible();
+    // The removed Vimeo import path must not come back.
+    await expect(page.locator('#load-vimeo-btn')).toHaveCount(0);
   });
 
   test('page has accessible structure', async ({ page }) => {
     await loadApp(page);
     // Check semantic heading
     await expect(page.locator('h1')).toBeVisible({ timeout: 10000 });
-    // At least 4 buttons (media sources)
+    // At least 3 buttons (media source options; theme controls may add more)
     const count = await page.locator('button').count();
-    expect(count).toBeGreaterThanOrEqual(4);
+    expect(count).toBeGreaterThanOrEqual(3);
   });
 
   test('YouTube button opens URL modal and validates', async ({ page }) => {
@@ -70,27 +71,6 @@ test.describe('Start screen', () => {
     );
 
     // Close modal
-    await page.locator('#url-modal-cancel-btn').click();
-    await expect(modal).toBeHidden();
-  });
-
-  test('Vimeo button opens URL modal and validates', async ({ page }) => {
-    await loadApp(page);
-    await page.locator('#load-vimeo-btn').click();
-
-    const modal = page.locator('#url-input-modal');
-    await expect(modal).toBeVisible();
-
-    // Test with the user provided link
-    await page
-      .locator('#url-modal-input')
-      .fill('https://vimeo.com/251865580/18d771e072');
-    // We don't click confirm here because it would actually start downloading the Vimeo file in the test,
-    // which might take too long and isn't mocked. We just verify the input takes the value and cancels properly.
-    await expect(page.locator('#url-modal-input')).toHaveValue(
-      'https://vimeo.com/251865580/18d771e072',
-    );
-
     await page.locator('#url-modal-cancel-btn').click();
     await expect(modal).toBeHidden();
   });

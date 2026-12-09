@@ -9,7 +9,7 @@
 | Styling     | Plain CSS + custom properties in `src/index.css`; no CSS modules/Tailwind |
 | State       | React Context (`PlayerContext`, `I18nContext`) + hooks (`useSettings`)    |
 | Routing     | Manual `AppView` state in `App.tsx`; no React Router                      |
-| Persistence | `localStorage` (settings, backups) + IndexedDB (Vimeo cache)              |
+| Persistence | `localStorage` (settings, backups)                                        |
 | Server      | Express 5, separate TS project → `dist-server/`                           |
 | PWA         | `vite-plugin-pwa` (Workbox)                                               |
 | i18n        | Custom INI parser, per-language files                                     |
@@ -32,10 +32,9 @@ src/
 │   ├── file-io/              .otr import/export, txt/md export
 │   ├── platform/             Mac/Windows detection, shortcut labels
 │   ├── settings/             useSettings hook + defaults
-│   ├── storage/              autosave, backups, Vimeo cache, migration
-│   ├── shell/                i18n context/parser, URL params
-│   └── vimeo/                Vimeo URL validation
-├── server/                   Express: index, sso, vimeoProxy, transliterateProxy
+│   ├── storage/              autosave, backups, migration
+│   └── shell/                i18n context/parser, URL params
+├── server/                   Express: index, sso, transliterateProxy
 └── types/                    shared .d.ts (otr, player, settings)
 ```
 

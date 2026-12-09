@@ -41,7 +41,6 @@ Examples:
 
 ## Never commit
 
-- `.env` — gitignored, holds `VIMEO_ACCESS_TOKEN` and `SSO_SALT`. `.env.example` is
-  the tracked template.
+- `.env` — gitignored, holds `SSO_SALT`. `.env.example` is the tracked template.
 - `dist/`, `dist-server/`, `node_modules/`, `test-results/`,
   `playwright-report/` — all gitignored build/test output.

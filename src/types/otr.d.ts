@@ -18,5 +18,4 @@ export interface OtrDocument {
 export interface MediaDetails {
   name: string;
   source?: string; // URL for YouTube
-  vimeoId?: string; // Vimeo video ID
 }
