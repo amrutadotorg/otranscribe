@@ -1,19 +1,22 @@
 /**
- * index.ts — Express app factory and server lifecycle
+ * index.ts — Bun HTTP server factory and lifecycle
  *
- * Serves the Vite-built SPA with SSO middleware and the transliteration proxy.
+ * Serves the Vite-built SPA with the SSO gate and the transliteration proxy.
  * Importing this module has no side effects: the process entry is run.ts, and
  * tests start the server with an ephemeral port and a fixture dist directory.
+ *
+ * Route precedence is explicit:
+ *   GET/HEAD → /health (no SSO) → SSO gate → /api/* → static → app shell
  */
 
-import express from 'express';
-import type { Server } from 'node:http';
 import path from 'node:path';
-import { ssoMiddleware } from './sso.js';
-import { apiNotFoundHandler } from './apiNotFound.js';
-import { transliterateHandler } from './transliterateProxy.js';
+import { ssoGate } from './sso.js';
+import { handleTransliterate } from './transliterateProxy.js';
 
 const DEFAULT_PORT = 3000;
+
+const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
+const NO_CACHE = 'no-cache';
 
 export interface StartOptions {
   /** Port to bind. `0` asks the OS for an ephemeral port. Defaults to `PORT` or 3000. */
@@ -28,63 +31,126 @@ export interface RunningServer {
   close(): Promise<void>;
 }
 
-function createApp(distDir: string) {
-  const app = express();
+function text(
+  body: string,
+  status: number,
+  headers?: Record<string, string>,
+): Response {
+  return new Response(body, { status, headers });
+}
 
-  // Trust first proxy (Cloudflare → nginx → Express)
-  // Required for X-Forwarded-For to reflect the real client IP in rate limiters.
-  app.set('trust proxy', 1);
+function notFound(): Response {
+  return text('Not found', 404, { 'cache-control': NO_CACHE });
+}
 
-  // Health check (must be before SSO so load balancers can reach it)
-  app.get('/health', (_req, res) => {
-    res.status(200).json({ status: 'ok' });
+function methodNotAllowed(): Response {
+  return text('Method Not Allowed', 405, {
+    allow: 'GET, HEAD',
+    'cache-control': NO_CACHE,
   });
+}
 
-  // SSO middleware — applied to all routes
-  app.use(ssoMiddleware);
+/**
+ * Resolve a URL pathname to a file inside `distDir`, or `null` when the path
+ * is malformed or escapes the static root. Decoding happens once; the resolved
+ * path is then checked against the root so `%2e%2e%2f` and friends cannot
+ * escape.
+ */
+function resolvePath(distDir: string, pathname: string): string | null {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
 
-  // Transliteration proxy (phonetic input)
-  app.get('/api/transliterate', transliterateHandler);
+  if (decoded.includes('\0') || decoded.includes('\\')) return null;
 
-  // Unknown API paths answer 404 instead of falling through to the app shell.
-  app.use('/api', apiNotFoundHandler);
-
-  // 1. Hashed assets — serve with long-lived immutable cache
-  app.use(
-    '/assets',
-    express.static(path.join(distDir, 'assets'), {
-      maxAge: '1y',
-      immutable: true,
-    }),
+  const root = path.resolve(distDir);
+  const filePath = path.resolve(
+    root,
+    `.${decoded.startsWith('/') ? '' : '/'}${decoded}`,
   );
+  if (filePath !== root && !filePath.startsWith(root + path.sep)) return null;
+  return filePath;
+}
 
-  // 2. Locale files (no hash in name, must always be fresh)
-  app.use(
-    '/locales',
-    express.static(path.join(distDir, 'locales'), {
-      setHeaders: (res) => {
-        res.setHeader('Cache-Control', 'no-cache');
-      },
-    }),
-  );
+/** Serve one file with the given cache policy; missing files answer 404. */
+async function fileResponse(
+  filePath: string,
+  cacheControl: string,
+): Promise<Response> {
+  const file = Bun.file(filePath);
+  if (!(await file.exists())) return notFound();
 
-  // 3. All other static files (HTML, SW, webmanifest, favicons, icons)
-  app.use(
-    express.static(distDir, {
-      setHeaders: (res) => {
-        res.setHeader('Cache-Control', 'no-cache');
-      },
-    }),
-  );
-
-  // The "catchall" handler: for any request that doesn't
-  // match one above, send back React's index.html file.
-  app.get('/{*splat}', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(path.join(distDir, 'index.html'));
+  return new Response(file, {
+    headers: {
+      'content-type': file.type || 'application/octet-stream',
+      'content-length': String(file.size),
+      'cache-control': cacheControl,
+    },
   });
+}
 
-  return app;
+/** The SPA shell; extension-less paths are client-side routes. */
+async function appShell(distDir: string): Promise<Response> {
+  return fileResponse(path.join(distDir, 'index.html'), NO_CACHE);
+}
+
+async function serveStatic(
+  distDir: string,
+  pathname: string,
+): Promise<Response> {
+  const filePath = resolvePath(distDir, pathname);
+  if (!filePath) return notFound();
+
+  // 1. Hashed assets — long-lived immutable cache.
+  if (pathname.startsWith('/assets/')) {
+    return fileResponse(filePath, IMMUTABLE_CACHE);
+  }
+
+  // 2. Locale files (no hash in the name, must always be fresh).
+  if (pathname.startsWith('/locales/')) {
+    return fileResponse(filePath, NO_CACHE);
+  }
+
+  // 3. A file-like path must resolve to a real file, otherwise 404 — never
+  //    the shell (a missing bundle must not become HTML).
+  const lastSegment = pathname.slice(pathname.lastIndexOf('/') + 1);
+  if (lastSegment.includes('.')) {
+    return fileResponse(filePath, NO_CACHE);
+  }
+
+  // 4. Extension-less paths are app routes.
+  return appShell(distDir);
+}
+
+async function route(req: Request, distDir: string): Promise<Response> {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return methodNotAllowed();
+  }
+
+  const { pathname } = new URL(req.url);
+
+  // Health check first: load balancers must reach it without a session.
+  if (pathname === '/health') {
+    return Response.json({ status: 'ok' });
+  }
+
+  // Session gate for everything except the public PWA assets.
+  const gate = await ssoGate(req);
+  if (gate) return gate;
+
+  if (pathname === '/api/transliterate') {
+    return handleTransliterate(req);
+  }
+
+  // Unknown API paths answer 404 JSON instead of falling through to the shell.
+  if (pathname === '/api' || pathname.startsWith('/api/')) {
+    return Response.json({ error: 'Not found' }, { status: 404 });
+  }
+
+  return serveStatic(distDir, pathname);
 }
 
 export async function startServer(
@@ -92,24 +158,33 @@ export async function startServer(
 ): Promise<RunningServer> {
   const port = opts.port ?? (Number(process.env.PORT) || DEFAULT_PORT);
   const distDir = opts.distDir ?? path.join(import.meta.dirname, '../dist');
-  const app = createApp(distDir);
 
-  const listener = app.listen(port);
-  await new Promise<void>((resolve, reject) => {
-    listener.once('listening', resolve);
-    listener.once('error', reject);
+  const server = Bun.serve({
+    port,
+    fetch: async (req) => {
+      const response = await route(req, distDir);
+      // HEAD must not carry a body, even though the route computed one.
+      if (req.method === 'HEAD') {
+        return new Response(null, {
+          status: response.status,
+          headers: response.headers,
+        });
+      }
+      return response;
+    },
+    error(err) {
+      console.error('[server] Unhandled error:', err);
+      return text('Internal Server Error', 500);
+    },
   });
 
-  const address = listener.address();
-  const boundPort =
-    address && typeof address === 'object' ? address.port : port;
+  const boundPort = server.port ?? port;
 
   return {
     port: boundPort,
     url: `http://127.0.0.1:${boundPort}`,
-    close: () =>
-      new Promise<void>((resolve, reject) => {
-        (listener as Server).close((err) => (err ? reject(err) : resolve()));
-      }),
+    close: async () => {
+      await server.stop(true);
+    },
   };
 }

@@ -4,15 +4,16 @@
  * "Google Input Tools" Chrome extension). Keeps the raw third-party
  * endpoint off the client and allows centralized error handling / caching.
  *
+ * The handler is a plain `Request → Response` function; all state below is
+ * module scope so the cache, breaker and limiter survive between requests.
+ *
  * Includes:
  * - In-memory LRU cache (Map, 1000 entries) for repetitive words.
  * - Circuit breaker: after CONSECUTIVE_ERRORS failures, skip upstream for
  *   COOLDOWN_MS to avoid wasting time on a dead endpoint and to prevent
  *   rate-limit bans from Google.
- * - Per-IP rate limiter: 30 req/min sliding window, prevents abuse.
+ * - Per-client rate limiter: 30 req/min sliding window, prevents abuse.
  */
-
-import type { Request, Response } from 'express';
 
 const GOOGLE_INPUTTOOLS_URL = 'https://inputtools.google.com/request';
 const REQUEST_TIMEOUT_MS = 3000;
@@ -66,7 +67,7 @@ const COOLDOWN_MS = 60_000; // 1 minute
 let consecutiveFailures = 0;
 let circuitOpenUntil = 0;
 
-// Rate limiter: per-IP sliding window. Prevents abuse and protects against
+// Rate limiter: per-client sliding window. Prevents abuse and protects against
 // Google banning our server IP for excessive requests.
 const RATE_LIMIT = 30; // max requests per window
 const RATE_WINDOW_MS = 60_000; // 1 minute
@@ -74,12 +75,14 @@ const rateHits = new Map<string, { count: number; resetAt: number }>();
 
 // Periodic cleanup: remove expired entries every 5 minutes to prevent
 // unbounded Map growth from many unique IPs.
-setInterval(() => {
+const cleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [ip, entry] of rateHits) {
     if (now > entry.resetAt) rateHits.delete(ip);
   }
-}, 5 * 60_000).unref();
+}, 5 * 60_000);
+// Bun types the handle as a number but returns a Node-style Timer at runtime.
+(cleanupTimer as unknown as { unref?: () => void }).unref?.();
 
 function checkRateLimit(ip: string): boolean {
   const now = Date.now();
@@ -92,41 +95,46 @@ function checkRateLimit(ip: string): boolean {
   return entry.count <= RATE_LIMIT;
 }
 
-interface TransliterateQuery {
-  text?: string;
-  lang?: string;
-  num?: string;
+/**
+ * Client identity as seen through Cloudflare → nginx. nginx sets `X-Real-IP`
+ * and `X-Forwarded-For` to the same client address; fall back to the first
+ * forwarded value, then a shared bucket.
+ */
+function clientIp(req: Request): string {
+  const realIp = req.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
+
+  const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return forwarded || 'unknown';
 }
 
-export async function transliterateHandler(
-  req: Request,
-  res: Response,
-): Promise<void> {
-  const { text, lang, num } = req.query as TransliterateQuery;
+function json(data: unknown, status = 200): Response {
+  return Response.json(data, { status });
+}
 
-  if (
-    !text ||
-    typeof text !== 'string' ||
-    text.length === 0 ||
-    text.length > MAX_TEXT_LENGTH
-  ) {
-    res.status(400).json({ error: 'invalid_text' });
-    return;
+export async function handleTransliterate(req: Request): Promise<Response> {
+  const { searchParams } = new URL(req.url);
+  const text = searchParams.get('text');
+  const lang = searchParams.get('lang');
+  const num = searchParams.get('num');
+
+  if (!text || text.length === 0 || text.length > MAX_TEXT_LENGTH) {
+    return json({ error: 'invalid_text' }, 400);
   }
 
-  if (!lang || typeof lang !== 'string' || !ALLOWED_LANG_CODES.has(lang)) {
-    res.status(400).json({ error: 'unsupported_lang' });
-    return;
+  if (!lang || !ALLOWED_LANG_CODES.has(lang)) {
+    return json({ error: 'unsupported_lang' }, 400);
   }
 
-  // Rate limit: per-IP sliding window
-  const clientIp = req.ip || 'unknown';
-  if (!checkRateLimit(clientIp)) {
-    res.status(429).json({
-      error: 'rate_limited',
-      retryAfter: Math.ceil(RATE_WINDOW_MS / 1000),
-    });
-    return;
+  // Rate limit: per-client sliding window
+  if (!checkRateLimit(clientIp(req))) {
+    return json(
+      {
+        error: 'rate_limited',
+        retryAfter: Math.ceil(RATE_WINDOW_MS / 1000),
+      },
+      429,
+    );
   }
 
   // Check cache first (works even when circuit is open; refresh order for true LRU)
@@ -136,14 +144,12 @@ export async function transliterateHandler(
     // Move to end (most recently used) — delete + set refreshes insertion order in Map
     CACHE.delete(cacheKey);
     CACHE.set(cacheKey, cached);
-    res.status(200).json({ candidates: cached });
-    return;
+    return json({ candidates: cached });
   }
 
   // Circuit breaker: if open, return empty immediately (no 3s wait)
   if (Date.now() < circuitOpenUntil) {
-    res.status(200).json({ candidates: [], circuitOpen: true });
-    return;
+    return json({ candidates: [], circuitOpen: true });
   }
 
   const maxResult = Math.max(1, Math.min(Number(num) || 5, 8));
@@ -163,10 +169,7 @@ export async function transliterateHandler(
       if (consecutiveFailures >= CONSECUTIVE_ERRORS) {
         circuitOpenUntil = Date.now() + COOLDOWN_MS;
       }
-      res
-        .status(502)
-        .json({ error: 'upstream_error', status: upstream.status });
-      return;
+      return json({ error: 'upstream_error', status: upstream.status }, 502);
     }
 
     const data = (await upstream.json()) as unknown;
@@ -187,16 +190,17 @@ export async function transliterateHandler(
       }
     }
 
-    res.status(200).json({ candidates });
+    return json({ candidates });
   } catch (err) {
     const isAbort = err instanceof Error && err.name === 'AbortError';
     consecutiveFailures++;
     if (consecutiveFailures >= CONSECUTIVE_ERRORS) {
       circuitOpenUntil = Date.now() + COOLDOWN_MS;
     }
-    res
-      .status(isAbort ? 504 : 502)
-      .json({ error: isAbort ? 'timeout' : 'proxy_error' });
+    return json(
+      { error: isAbort ? 'timeout' : 'proxy_error' },
+      isAbort ? 504 : 502,
+    );
   } finally {
     clearTimeout(timeout);
   }

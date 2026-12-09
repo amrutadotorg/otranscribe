@@ -9,9 +9,13 @@ editor. Type Latin, press Space: the word is transliterated in the background an
 replaced when the response arrives. Space is never delayed.
 
 Flow: `PhoneticInputExtension` intercepts Space → `transliteration.ts` calls
-`GET /api/transliterate` → `transliterateProxy.ts` calls Google Input Tools with an
-LRU cache, circuit breaker and per-IP rate limit → top candidate replaces the word
-via a ProseMirror `Mapping` (so concurrent edits elsewhere don't corrupt positions).
+`GET /api/transliterate` → the Bun server's `transliterateProxy.ts` calls Google
+Input Tools with an LRU cache, circuit breaker and per-client rate limit → top
+candidate replaces the word via a ProseMirror `Mapping` (so concurrent edits
+elsewhere don't corrupt positions).
+
+The rate-limit identity is `X-Real-IP` (set by the edge), falling back to the
+first `X-Forwarded-For` value, then `'unknown'`.
 
 Key files:
 

@@ -21,13 +21,15 @@ belongs in a `__tests__/` folder alongside it — not in `e2e/`.
 contract for routing, cache headers and the SSO gate. It is not a Vitest test:
 
 - Runs under Bun (`bun:test`) via `bun run test:server`.
-- Starts the real server with `startServer({ port: 0, distDir })` on an
-  ephemeral port and speaks HTTP over `fetch`; no fabricated Request/Response
+- Starts the real `Bun.serve` server with `startServer({ port: 0, distDir })` on
+  an ephemeral port and speaks HTTP over `fetch`; no fabricated Request/Response
   objects.
 - Builds its own temp `distDir` (`index.html`, `assets/app.js`,
   `locales/en-US.ini`, `manifest.webmanifest`) with `fs.mkdtemp`, then removes
   it. It does not need a prior Vite build.
 - Stubs only the Google Input Tools upstream fetch; local requests pass through.
+- Pins the static rules: missing file-like paths 404, extension-less paths get
+  the shell, `/assets/*` immutable, everything else `no-cache`.
 - Excluded from Vitest (`vite.config.ts` → `test.exclude`) and from both
   TypeScript projects.
 

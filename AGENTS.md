@@ -2,7 +2,8 @@
 
 Free, open-source transcription PWA: load audio/video (local or YouTube) and
 transcribe in a TipTap editor with inline timestamps. React 19 + TypeScript + Vite 8
-frontend, small Express 5 server for SSO and the transliteration proxy. Repo
+frontend, small Bun HTTP server (`Bun.serve`, no Express) for SSO and the
+transliteration proxy. Repo
 `amrutadotorg/otranscribe`, branch `main`.
 
 ## Essentials
@@ -17,9 +18,10 @@ frontend, small Express 5 server for SSO and the transliteration proxy. Repo
   it compiles zero files and exits 0.
 - **Server has a separate build:** `bun run build:server` → `dist-server/`.
   `bun run server` and `bun run dev:server` execute `dist-server/run.js`; neither
-  rebuilds or watches. `src/server/index.ts` exports `startServer()` and has no
-  import-time side effects; `run.ts` is the process entry. The container runs it
-  with Bun; local Node execution still works.
+  rebuilds or watches. `src/server/index.ts` exports `startServer()` (`Bun.serve`,
+  no Express) and has no import-time side effects; `run.ts` is the process entry.
+  The server requires Bun. The production image ships Bun only, with no installed
+  dependency tree and no Node/npm.
 - **Locales are generated:** edit `src/l10n/*.ini`, then `bun run build:locale`.
   Never edit `public/locales/` by hand.
 
@@ -56,6 +58,8 @@ Add `bun run test:e2e` when you touch UI or player logic. CI runs the same set p
 
 - No new dependencies without justification; prefer native browser APIs and what's
   already installed.
+- Keep the runtime image dependency-free: install only in the build stage, then
+  copy `dist/`, `dist-server/` and `package.json` into the Bun runtime.
 - Never commit `.env` — it is gitignored and holds the SSO salt.
 - Commit messages follow Conventional Commits. See
   [git-workflow](docs/agents/git-workflow.md).
