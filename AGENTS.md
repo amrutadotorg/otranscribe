@@ -53,3 +53,13 @@ Add `npm run test:e2e` when you touch UI or player logic. CI runs the same set p
 - Never commit `.env` — it is gitignored and holds the Vimeo token and SSO salt.
 - Commit messages follow Conventional Commits. See
   [git-workflow](docs/agents/git-workflow.md).
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as GitHub issues in `amrutadotorg/otranscribe`. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root, created lazily. See `docs/agents/domain.md`.
