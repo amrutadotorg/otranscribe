@@ -4,10 +4,10 @@
  * Tests the Start screen and basic navigation.
  *
  * Prerequisites:
- *   npm run dev (background)
- *   npx playwright install chromium
+ *   bun run dev (background)
+ *   bunx playwright install chromium
  *
- * Run: npm run test:e2e
+ * Run: bun run test:e2e
  */
 
 import { test, expect } from '@playwright/test';

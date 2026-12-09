@@ -16,28 +16,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      # Vitest and Playwright still run under Node.
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          cache: npm
 
-      - run: npm ci
+      - run: bun install --frozen-lockfile --ignore-scripts
 
-      - run: npm run lint
+      - run: bun run lint
 
-      - run: npm run format:check
+      - run: bun run format:check
 
-      - run: npm run test
+      - run: bun run test
 
-      - run: npm run build
+      - run: bun run build
 
-      - run: npx knip
+      - run: bunx knip
 
       - name: Install Playwright Browsers
-        run: npx playwright install chromium --with-deps
+        run: bunx playwright install chromium --with-deps
 
       - name: Run Playwright tests
-        run: npm run test:e2e
+        run: bun run test:e2e
 
       - name: Build Docker image
         run: docker build -t transcribe:ci .

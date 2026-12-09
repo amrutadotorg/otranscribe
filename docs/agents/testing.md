@@ -19,8 +19,8 @@ alongside it — not in `e2e/`.
 
 - Directory: `e2e/`, naming `*.spec.ts`.
 - Chromium only, `workers: 1`, retries in CI only.
-- `webServer` boots `npm run dev` on `http://localhost:5173` and reuses an existing
-  server, so a `nohup npm run dev &` will not be killed.
+- `webServer` boots `bun run dev` on `http://localhost:5173` and reuses an existing
+  server, so a `nohup bun run dev &` will not be killed.
 - `baseURL` is `http://localhost:5173`; navigate with relative paths.
 - `testDir` is `./e2e` — Playwright will not pick up unit tests.
 
@@ -47,6 +47,6 @@ Add a fixture rather than inlining a large JSON blob in a test.
 ## Backwards compatibility rule
 
 `otrFormat.ts` must keep reading **both** legacy `"2:03"` strings and modern numeric
-`123.45` timestamps. Any change to the parser requires `npm run test` — and if the
+`123.45` timestamps. Any change to the parser requires `bun run test` — and if the
 change affects loading, the e2e suite too. Existing `.otr` files are user data;
 breaking them is data loss.
