@@ -1,7 +1,7 @@
 # Transcribe for Amruta.org
 
-Free, open-source transcription PWA: load audio/video (local or YouTube) and
-transcribe in a TipTap editor with inline timestamps. React 19 + TypeScript + Vite 8
+Free, open-source transcription PWA: load audio/video (local, YouTube, or
+HLS/Bunny) and transcribe in a TipTap editor with inline timestamps. React 19 + TypeScript + Vite 8
 frontend, small Bun HTTP server (`Bun.serve`, no Express) for SSO and the
 transliteration proxy. Repo
 `amrutadotorg/otranscribe`, branch `main`.

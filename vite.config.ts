@@ -11,6 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // HLS is online-only; keep the player library out of the offline shell.
+        globIgnores: ['**/hls-*.js'],
         // Exclude HTML from SW cache — SSO middleware must run
         navigateFallbackDenylist: [/^\//],
         runtimeCaching: [
@@ -63,6 +65,13 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/hls.js')) return 'hls';
+        },
+      },
+    },
   },
   // Tell Vite these Node.js modules are never used in browser code
   // They come from indirect deps like source-map-js inside sanitize-html

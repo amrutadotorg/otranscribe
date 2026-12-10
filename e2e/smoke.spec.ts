@@ -35,12 +35,15 @@ test.describe('Start screen', () => {
     await expect(page.locator('h1')).toContainText('Transcribe');
   });
 
-  test('shows local file, YouTube and .otr import only', async ({ page }) => {
+  test('shows local file, YouTube, HLS/Bunny and .otr import only', async ({
+    page,
+  }) => {
     await loadApp(page);
     await expect(page.locator('#load-local-file-btn')).toBeVisible({
       timeout: 10000,
     });
     await expect(page.locator('#load-youtube-btn')).toBeVisible();
+    await expect(page.locator('#load-hls-btn')).toBeVisible();
     await expect(page.locator('#import-otr-btn')).toBeVisible();
     // The removed Vimeo import path must not come back.
     await expect(page.locator('#load-vimeo-btn')).toHaveCount(0);
@@ -50,9 +53,9 @@ test.describe('Start screen', () => {
     await loadApp(page);
     // Check semantic heading
     await expect(page.locator('h1')).toBeVisible({ timeout: 10000 });
-    // At least 3 buttons (media source options; theme controls may add more)
+    // At least 4 buttons (media source options; theme controls may add more)
     const count = await page.locator('button').count();
-    expect(count).toBeGreaterThanOrEqual(3);
+    expect(count).toBeGreaterThanOrEqual(4);
   });
 
   test('YouTube button opens URL modal and validates', async ({ page }) => {
@@ -71,6 +74,30 @@ test.describe('Start screen', () => {
     );
 
     // Close modal
+    await page.locator('#url-modal-cancel-btn').click();
+    await expect(modal).toBeHidden();
+  });
+
+  test('HLS / Bunny button opens URL modal and validates', async ({ page }) => {
+    await loadApp(page);
+    await page.locator('#load-hls-btn').click();
+
+    const modal = page.locator('#url-input-modal');
+    await expect(modal).toBeVisible();
+
+    await page.locator('#url-modal-input').fill('invalid-url');
+    await page.locator('#url-modal-btn-confirm').click();
+    await expect(page.locator('#url-modal-error')).toContainText(
+      'valid Bunny link',
+    );
+
+    await page
+      .locator('#url-modal-input')
+      .fill('https://cdn.example.org/master.m3u8');
+    await expect(page.locator('#url-modal-input')).toHaveValue(
+      'https://cdn.example.org/master.m3u8',
+    );
+
     await page.locator('#url-modal-cancel-btn').click();
     await expect(modal).toBeHidden();
   });

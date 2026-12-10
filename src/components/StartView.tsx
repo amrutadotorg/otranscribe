@@ -11,6 +11,7 @@ import type { OtrDocument } from '../types/otr';
 import {
   IconMusic,
   IconBrandYoutube,
+  IconVideo,
   IconFileImport,
   IconLoader2,
   IconDeviceDesktop,
@@ -22,6 +23,7 @@ import {
   useMediaLoader,
   validateYouTubeUrl,
 } from './start-view/useMediaLoader';
+import { validateHlsUrl } from '../modules/hls/hlsUrl';
 import { clearAutosave } from '../modules/storage/autosave';
 import UrlInputModal from './UrlInputModal';
 import Tooltip from './Tooltip';
@@ -41,7 +43,7 @@ interface Props {
   onYouTubePendingConsumed?: () => void;
 }
 
-type ModalMode = 'none' | 'youtube';
+type ModalMode = 'none' | 'youtube' | 'hls';
 
 export default function StartView({
   settings,
@@ -56,7 +58,7 @@ export default function StartView({
   const { t, tHtml, lang, setLang, availableLanguages } = useTranslation();
   const mediaFileRef = useRef<HTMLInputElement>(null);
   const otrFileRef = useRef<HTMLInputElement>(null);
-  const { loadLocalFile, loadYouTube } = usePlayer();
+  const { loadLocalFile, loadYouTube, loadHls } = usePlayer();
 
   const [modalMode, setModalMode] = useState<ModalMode>('none');
 
@@ -64,17 +66,17 @@ export default function StartView({
     () => typeof autosaveHtml === 'string' && autosaveHtml.trim().length > 0,
   );
 
-  const { loading, error, loadLocal, loadYouTubeUrl, loadOtr } = useMediaLoader(
-    {
+  const { loading, error, loadLocal, loadYouTubeUrl, loadHlsUrl, loadOtr } =
+    useMediaLoader({
       onNavigate,
       loadLocalFile,
       loadYouTube: (url: string) => loadYouTube(url),
+      loadHls,
       onOtrLoaded,
       t,
       pendingYouTubeUrl,
       onYouTubePendingConsumed,
-    },
-  );
+    });
 
   // ─── Autosave recovery handlers ─────────────────────────────────
 
@@ -119,6 +121,11 @@ export default function StartView({
   const handleYouTubeConfirm = (url: string) => {
     setModalMode('none');
     loadYouTubeUrl(url);
+  };
+
+  const handleHlsConfirm = (url: string) => {
+    setModalMode('none');
+    loadHlsUrl(url);
   };
 
   // ─── Render ─────────────────────────────────────────────────────
@@ -289,6 +296,24 @@ export default function StartView({
             </span>
           </button>
 
+          {/* HLS / Bunny */}
+          <button
+            className="start-option-btn"
+            onClick={() => {
+              setModalMode('hls');
+            }}
+            id="load-hls-btn"
+            disabled={loading}
+          >
+            <span className="option-icon">
+              <IconVideo size={24} />
+            </span>
+            <span className="option-text">
+              <span className="option-title">{t('choose-hls')}</span>
+              <span className="option-desc">{t('choose-hls-desc')}</span>
+            </span>
+          </button>
+
           {/* Import .otr */}
           <button
             className="start-option-btn"
@@ -332,6 +357,17 @@ export default function StartView({
         description={t('url-youtube-desc')}
         validate={(url) => validateYouTubeUrl(url, t)}
         onConfirm={handleYouTubeConfirm}
+        onCancel={() => setModalMode('none')}
+      />
+
+      {/* HLS / Bunny URL modal */}
+      <UrlInputModal
+        open={modalMode === 'hls'}
+        title={t('url-hls-title')}
+        placeholder={t('url-hls-placeholder')}
+        description={t('url-hls-desc')}
+        validate={(url) => validateHlsUrl(url, t)}
+        onConfirm={handleHlsConfirm}
         onCancel={() => setModalMode('none')}
       />
     </div>

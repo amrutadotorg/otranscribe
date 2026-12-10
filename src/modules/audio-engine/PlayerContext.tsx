@@ -34,6 +34,7 @@ interface PlayerContextValue {
   setSpeed: (speed: number) => void;
   loadLocalFile: (file: File) => Promise<void>;
   loadYouTube: (url: string) => Promise<void>;
+  loadHls: (url: string, name: string) => Promise<void>;
   unloadPlayer: () => void;
 }
 
@@ -131,6 +132,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [loadDriver],
   );
 
+  const loadHls = useCallback(
+    async (url: string, name: string): Promise<void> => {
+      await loadDriver(
+        { driver: 'HLS', source: url, name },
+        { name, source: url },
+      );
+    },
+    [loadDriver],
+  );
+
   const play = useCallback(() => playerRef.current?.play(), []);
   const pause = useCallback(() => playerRef.current?.pause(), []);
   const togglePlayPause = useCallback(
@@ -181,6 +192,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setSpeed,
         loadLocalFile,
         loadYouTube,
+        loadHls,
         unloadPlayer,
       }}
     >

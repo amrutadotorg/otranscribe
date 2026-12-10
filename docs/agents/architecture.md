@@ -10,6 +10,7 @@
 | State       | React Context (`PlayerContext`, `I18nContext`) + hooks (`useSettings`)    |
 | Routing     | Manual `AppView` state in `App.tsx`; no React Router                      |
 | Persistence | `localStorage` (settings, backups)                                        |
+| Playback    | HTML5 audio/video, YouTube iframe API, native HLS or lazy `hls.js`        |
 | Server      | Bun `Bun.serve` (no Express), separate TS project → `dist-server/`        |
 | PWA         | `vite-plugin-pwa` (Workbox)                                               |
 | i18n        | Custom INI parser, per-language files                                     |
@@ -30,6 +31,7 @@ src/
 │   ├── audio-engine/         Player interface, factory, PlayerContext, drivers/
 │   ├── editor/               TipTap setup, timestamp node, phonetic input
 │   ├── file-io/              .otr import/export, txt/md export
+│   ├── hls/                  Bunny share-link resolver + HLS URL validation
 │   ├── platform/             Mac/Windows detection, shortcut labels
 │   ├── settings/             useSettings hook + defaults
 │   ├── storage/              autosave, backups, migration
@@ -51,7 +53,22 @@ Outside `src/`: `e2e/` (Playwright), `test-fixtures/` (`.otr` + audio),
 | `src/modules/file-io/otrFormat.ts`           | `.otr` parse/serialise                      |
 | `src/modules/settings/useSettings.ts`        | Settings persistence + deep merge           |
 | `src/types/settings.d.ts`                    | `AppSettings` — the settings schema         |
+| `src/modules/hls/`                           | Bunny link resolution + HLS URL validation  |
+| `src/modules/audio-engine/drivers/`          | Local, YouTube and HLS player drivers       |
 | `vite.config.ts`                             | Build, PWA, proxy, `@` alias, Vitest config |
+
+## Media sources
+
+`PlayerDriverType` is the single switch for playback: `HTML5_AUDIO`,
+`HTML5_VIDEO`, `YOUTUBE`, `HLS`. Adding a source type means adding a driver and
+one case in `Player.ts` — not branching in components.
+
+HLS is the only remote stream that is not an iframe. `HLSVideoDriver` uses native
+playback on Safari/iOS and dynamically imports `hls.js` elsewhere; the library is
+a separate build chunk and is excluded from the PWA precache. Bunny share links
+are resolved in `src/modules/hls/` (client-side, public embed page) before the
+player navigates; no server endpoint or API key is involved. See
+[features](features.md#hls--bunny-import) and `docs/adr/0001-client-side-bunny-resolver.md`.
 
 ## HTTP server
 

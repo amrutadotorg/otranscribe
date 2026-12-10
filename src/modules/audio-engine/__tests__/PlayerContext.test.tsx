@@ -49,6 +49,8 @@ describe('PlayerContext', () => {
     expect(ctxValue?.playerState.isPlaying).toBe(false);
     expect(typeof ctxValue?.play).toBe('function');
     expect(typeof ctxValue?.loadLocalFile).toBe('function');
+    expect(typeof ctxValue?.loadYouTube).toBe('function');
+    expect(typeof ctxValue?.loadHls).toBe('function');
 
     await act(async () => {
       root.unmount();

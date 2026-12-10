@@ -13,7 +13,8 @@ export interface PlayerDriver {
   destroy(): void;
 }
 
-export type PlayerDriverType = 'HTML5_AUDIO' | 'HTML5_VIDEO' | 'YOUTUBE';
+export type PlayerDriverType =
+  'HTML5_AUDIO' | 'HTML5_VIDEO' | 'YOUTUBE' | 'HLS';
 
 export interface PlayerState {
   isPlaying: boolean;

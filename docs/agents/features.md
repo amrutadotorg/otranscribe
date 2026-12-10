@@ -38,6 +38,40 @@ Behaviour to preserve:
 - **Fallback default.** If you add a language to `transliterationLanguages.ts`, add
   its label key to `src/l10n/_english.ini` and rebuild locales.
 
+## HLS / Bunny import
+
+The fourth start-screen option accepts two shapes:
+
+- a Bunny Stream share link
+  (`player.mediadelivery.net/play|embed/...`, `iframe.mediadelivery.net/embed/...`),
+- any direct `https://…/*.m3u8` playlist (query string preserved).
+
+Bunny links are **resolved in the browser**, not on the server: every form is
+normalised to `https://iframe.mediadelivery.net/embed/{libraryId}/{videoId}`
+(that host sends `Access-Control-Allow-Origin: *`; the `player.` embed page is not
+browser-fetchable), then the app extracts the direct `playlist.m3u8` and
+`og:title`/`<title>`. `src/modules/hls/bunnyResolver.ts` then preflights the
+playlist (`#EXTM3U`) before `useMediaLoader` navigates, so CORS/network errors
+stay visible on the start screen. There is no Bunny API key, no `/api` route and
+no SSRF surface.
+
+`HLSVideoDriver` plays the resolved playlist: native HLS on Safari/iOS, lazily
+imported `hls.js` elsewhere. `hls.js` is a separate `hls-*.js` chunk and is
+excluded from the PWA precache (`vite.config.ts`) because HLS needs the network;
+local media remains the offline path.
+
+Behaviour to preserve:
+
+- **Online-only.** No HLS download/cache/remux and no `.otr` source persistence
+  (YouTube is not restored from `.otr` either).
+- **VOD best-effort.** Live streams are not a supported product; a live playlist
+  may load but seek/duration can be unreliable.
+- **Public Bunny only.** Token/DRM-protected embeds do not expose a playlist and
+  fail with the normal load error; a direct signed `.m3u8` still works if CORS
+  allows it.
+- **No live CDN in tests.** URL parsing and the resolver are unit-tested with a
+  mocked `fetch`; real Bunny playback is a manual smoke.
+
 ## flushSync in PlayerContext
 
 `PlayerContext.tsx` calls `flushSync` to commit `driverType` before `createPlayer()`

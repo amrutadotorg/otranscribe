@@ -68,7 +68,8 @@ export default function TranscribeView({
   // True when driver renders a visible video (not pure audio)
   const isVideoDriver =
     playerState.driverType === 'YOUTUBE' ||
-    playerState.driverType === 'HTML5_VIDEO';
+    playerState.driverType === 'HTML5_VIDEO' ||
+    playerState.driverType === 'HLS';
 
   // Export disabled when editor is empty (only whitespace / empty paragraph)
   const isExportDisabled =

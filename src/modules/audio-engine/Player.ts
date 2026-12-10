@@ -98,6 +98,8 @@ export class Player {
               cb?: (s: string) => void,
             ) => PlayerDriver,
         );
+      case 'HLS':
+        return import('./drivers/HLSVideoDriver').then((m) => m.HLSVideoDriver);
     }
   }
 

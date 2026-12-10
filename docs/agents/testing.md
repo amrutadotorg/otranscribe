@@ -11,9 +11,13 @@ true` so `describe`/`it`/`expect` need no import.
 - Per-file environment override when needed (e.g. `src/__tests__/contrast.test.ts`
   uses `@vitest-environment node` because it only reads CSS text).
 
-Current coverage lives in `audio-engine/`, `editor/`, `file-io/`, `settings/` and
-`src/__tests__/`; the server is covered by the seam below. New domain logic
-belongs in a `__tests__/` folder alongside it — not in `e2e/`.
+Current coverage lives in `audio-engine/`, `editor/`, `file-io/`, `hls/`,
+`settings/` and `src/__tests__/`; the server is covered by the seam below. New
+domain logic belongs in a `__tests__/` folder alongside it — not in `e2e/`.
+
+HLS URL parsing and the Bunny resolver are unit-tested with a mocked `fetch` and
+jsdom's `DOMParser`. Do **not** call a live Bunny CDN from CI; real playback is a
+manual smoke, while Playwright only checks the start-screen option and modal.
 
 ## Server seam — Bun
 
