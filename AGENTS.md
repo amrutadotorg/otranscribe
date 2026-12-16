@@ -11,7 +11,7 @@ transliteration proxy. Repo
 - **Package manager:** Bun `1.4.5`. Use
   `bun install --frozen-lockfile --ignore-scripts` — `bun.lock` is committed and
   lifecycle scripts stay blocked.
-- **Node:** `26.14.0`, pinned in `.nvmrc`. Node still runs Vitest, Playwright and
+- **Node:** `26.15.0`, pinned in `.nvmrc`. Node still runs Vitest, Playwright and
   the `tsc`/Vite toolchain. Run `nvm use` before the gates.
 - **Typecheck:** `bun run typecheck` (`tsc -b` plus
   `tsc --noEmit -p tsconfig.server-test.json`). Do **not** use `bunx tsc --noEmit`:

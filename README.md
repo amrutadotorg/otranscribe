@@ -15,7 +15,7 @@ Load audio/video files (local, YouTube, or Bunny/HLS) and transcribe them with a
 
 ## Development
 
-Requires Bun `1.4.5` (install and script runner) and Node `26.14.0` (see
+Requires Bun `1.4.5` (install and script runner) and Node `26.15.0` (see
 `.nvmrc`; Vitest, Playwright and the `tsc`/Vite toolchain run under Node). The
 production image ships Bun only.
 
