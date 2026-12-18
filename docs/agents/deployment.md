@@ -125,7 +125,7 @@ failure rather than a clear error.
 
 | File                              | Value                        | Changes when                            |
 | --------------------------------- | ---------------------------- | --------------------------------------- |
-| `.nvmrc`                          | `26.15.0` (also CI's source) | every Node bump                         |
+| `.nvmrc`                          | `26.15.1` (also CI's source) | every Node bump                         |
 | `package.json` → `engines.node`   | `>=26`                       | major only                              |
 | `package.json` → `packageManager` | `bun@1.4.5`                  | every Bun bump                          |
 | `Dockerfile` → both `FROM` lines  | `oven/bun:1.4.5-alpine`      | every Bun bump                          |
