@@ -2,7 +2,7 @@
  * useSettings.test.ts — Unit tests for settings persistence and deepMerge
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'bun:test';
 import { loadSettings, deepMerge } from '../useSettings';
 import { DEFAULT_SETTINGS } from '../defaults';
 import { STORAGE_KEYS } from '../../storage/storageKeys';

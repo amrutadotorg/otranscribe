@@ -5,15 +5,15 @@
 - Colocated in `__tests__/` next to the module they cover:
   `src/modules/file-io/__tests__/otrFormat.test.ts`.
 - Naming: `*.test.ts` / `*.test.tsx`.
-- Environment: `bun test` with `jsdom` globally (`bunfig.toml` → `[test]`),
-  `globals = "vitest"` so `describe`/`it`/`expect` need no import. Tests import
-  from `'vitest'`; Bun ships a compatibility module for it. `tsconfig.app.json`
-  loads `bun-types/vitest-globals` for the shim's types. `knip.json` ignores
-  `@types/youtube`, `vitest` and `jsdom` because they are loaded globally via
+- Environment: `bun test` with `jsdom` globally (`bunfig.toml` → `[test]`).
+  Tests import explicitly from `'bun:test'`. `tsconfig.app.json` loads
+  `bun-types/test` for the module's types; `knip.json` ignores
+  `@types/youtube` and `jsdom` because they are loaded globally via
   tsconfig/`bunfig.toml` rather than imported directly.
 - `e2e/**` is excluded from `bun test`; a `.spec.ts` in `e2e/` is not a unit test.
 - Per-file environment override when needed (e.g. `src/__tests__/contrast.test.ts`
-  uses `@vitest-environment node` because it only reads CSS text).
+  uses `@vitest-environment node` because it only reads CSS text; Bun also
+  recognizes `@jest-environment`).
 
 Current coverage lives in `audio-engine/`, `editor/`, `file-io/`, `hls/`,
 `settings/` and `src/__tests__/`; the server is covered by the seam below. New

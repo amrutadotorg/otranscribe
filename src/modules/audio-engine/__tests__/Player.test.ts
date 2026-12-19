@@ -2,7 +2,7 @@
  * Player.test.ts — Unit tests for Player core
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'bun:test';
 import { Player } from '../Player';
 import { HTML5AudioDriver } from '../drivers/HTML5AudioDriver';
 
@@ -25,6 +25,24 @@ vi.mock('../drivers/HTML5AudioDriver', () => {
     }),
   };
 });
+
+type MockDriver = {
+  play: ReturnType<typeof vi.fn>;
+  pause: ReturnType<typeof vi.fn>;
+  getTime: ReturnType<typeof vi.fn>;
+  setTime: ReturnType<typeof vi.fn>;
+  getStatus: ReturnType<typeof vi.fn>;
+  getLength: ReturnType<typeof vi.fn>;
+  isReady: ReturnType<typeof vi.fn>;
+  getSpeed: ReturnType<typeof vi.fn>;
+  setSpeed: ReturnType<typeof vi.fn>;
+  getName: ReturnType<typeof vi.fn>;
+  destroy: ReturnType<typeof vi.fn>;
+};
+
+function getDriverInstance(): MockDriver {
+  return vi.mocked(HTML5AudioDriver).mock.results[0].value as MockDriver;
+}
 
 describe('Player', () => {
   beforeEach(() => {
@@ -52,7 +70,7 @@ describe('Player', () => {
 
   it('play() auto-rewinds 1.5s', () => {
     const player = new Player({ driver: 'HTML5_AUDIO', source: 'test.mp3' });
-    const driverInstance = vi.mocked(HTML5AudioDriver).mock.results[0].value;
+    const driverInstance = getDriverInstance();
 
     player.play();
 
@@ -63,7 +81,7 @@ describe('Player', () => {
 
   it('skip() jumps by 1.5s', () => {
     const player = new Player({ driver: 'HTML5_AUDIO', source: 'test.mp3' });
-    const driverInstance = vi.mocked(HTML5AudioDriver).mock.results[0].value;
+    const driverInstance = getDriverInstance();
 
     player.skip('forwards');
     expect(driverInstance.setTime).toHaveBeenCalledWith(11.5);
@@ -74,7 +92,7 @@ describe('Player', () => {
 
   it('speed changes are bounded', () => {
     const player = new Player({ driver: 'HTML5_AUDIO', source: 'test.mp3' });
-    const driverInstance = vi.mocked(HTML5AudioDriver).mock.results[0].value;
+    const driverInstance = getDriverInstance();
 
     player.speedUp();
     expect(driverInstance.setSpeed).toHaveBeenCalledWith(1.125); // 1 + 0.125
@@ -85,7 +103,7 @@ describe('Player', () => {
 
   it('destroys safely', () => {
     const player = new Player({ driver: 'HTML5_AUDIO', source: 'test.mp3' });
-    const driverInstance = vi.mocked(HTML5AudioDriver).mock.results[0].value;
+    const driverInstance = getDriverInstance();
 
     player.destroy();
     expect(driverInstance.pause).toHaveBeenCalled();

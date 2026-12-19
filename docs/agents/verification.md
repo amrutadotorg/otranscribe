@@ -40,13 +40,12 @@ server build bundles `src/server/run.ts` with `bun build` to
 
 **Knip ignores the server and globally loaded packages.** `knip.json` sets
 `ignore: ["src/server/**"]`, so unused server exports won't be reported. It also
-sets `ignoreDependencies: ["@types/youtube", "jsdom", "vitest"]`:
-`@types/youtube` is loaded via `tsconfig.app.json` `types`, `jsdom` is loaded by
-`bun test` via `bunfig.toml`, and `vitest` is Bun's built-in compatibility
-module. Knip's TypeScript plugin is inactive without the `typescript` package,
-so it does not resolve tsconfig `types` entries on its own. Knip runs under Node
-— if it crashes with an array-buffer or ABI error, check `node -v` against
-`.nvmrc`.
+sets `ignoreDependencies: ["@types/youtube", "jsdom"]`: `@types/youtube` is loaded
+via `tsconfig.app.json` `types` and `jsdom` is loaded by `bun test` via
+`bunfig.toml`. Knip's TypeScript plugin is inactive without the `typescript`
+package, so it does not resolve tsconfig `types` entries on its own. Knip runs
+under Node — if it crashes with an array-buffer or ABI error, check `node -v`
+against `.nvmrc`.
 
 **Bun installs; Node runs the frontend tooling; Bun runs the server.** `bun run
 <script>` reads `package.json`, but Playwright and Vite still

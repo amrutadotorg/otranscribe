@@ -4,7 +4,7 @@
  * Covers all fixtures from test-fixtures/otr/
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {

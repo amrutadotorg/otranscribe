@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'bun:test';
 import { resolveHlsInput } from '../bunnyResolver';
 
 const UUID = 'f9c59298-ce39-4201-a075-bd445674d54f';

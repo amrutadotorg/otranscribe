@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { parseHlsUrl, validateHlsUrl } from '../hlsUrl';
 
 const UUID = 'f9c59298-ce39-4201-a075-bd445674d54f';

@@ -7,7 +7,6 @@ tabWidth = 2
 
 [test]
 environment = "jsdom"
-globals = "vitest"
 pathIgnorePatterns = ["e2e/**", "src/server/**"]
 
 [lint]

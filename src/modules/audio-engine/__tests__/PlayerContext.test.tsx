@@ -2,7 +2,7 @@
  * PlayerContext.test.tsx — Unit tests for PlayerContext
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { PlayerProvider, usePlayer } from '../PlayerContext';
