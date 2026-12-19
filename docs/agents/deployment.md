@@ -98,10 +98,17 @@ example `transcribe:ticket-29`) as `transcribe:prod` instead. Verify with
 
 ## Dependabot (monthly)
 
-`.github/dependabot.yml` opens PRs **monthly** for two ecosystems:
+`.github/dependabot.yml` opens PRs **monthly** for three ecosystems:
 
 - **bun** — patch and minor grouped into one PR; majors separate.
 - **docker** — the pinned `oven/bun:<version>-alpine` tag.
+- **github-actions** — one grouped PR for all actions; keeps `actions/checkout`, `actions/setup-node` and `docker/login-action` in `.github/workflows/ci.yml` current.
+
+Action majors should be merged promptly rather than left open. Dependabot PRs use the
+repository's **Dependabot secrets** `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (same
+values as the Actions secrets): Actions secrets are not exposed to
+Dependabot-triggered workflows, so without the Dependabot copies
+`docker/login-action` fails with `Username and password required`.
 
 CI lints, tests, builds the app, runs e2e and runs `docker build` on every PR, so a
 green PR is safe to merge.
