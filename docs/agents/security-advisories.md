@@ -62,8 +62,9 @@ used.
 ## Other overrides
 
 `package.json` also pins `brace-expansion`, `ejs`, `fast-uri`, `postcss`,
-`serialize-javascript`, `undici` and `zod`. Treat the file as authoritative;
-do not remove an override without checking why it was added (see `git log -p --
-package.json`). The entries that drifted under Bun (`brace-expansion`,
-`serialize-javascript`, `undici`, `minimatch`, `glob`) are pinned to exact versions so
-`bun.lock` matches the versions previously resolved.
+`serialize-javascript` and `zod`. Treat the file as authoritative; do not remove
+an override without checking why it was added (see `git log -p -- package.json`).
+The entries that drifted under Bun (`brace-expansion`, `serialize-javascript`,
+`minimatch`, `glob`) are pinned to exact versions so `bun.lock` matches the
+versions previously resolved. `undici` is no longer overridden: jsdom 31
+requires `^8.14.1`, which resolves to the patched 8.x line.
