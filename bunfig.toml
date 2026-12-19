@@ -9,3 +9,10 @@ tabWidth = 2
 environment = "jsdom"
 globals = "vitest"
 pathIgnorePatterns = ["e2e/**", "src/server/**"]
+
+[lint]
+ignorePatterns = ["dist/", "dist-server/", "node_modules/", "scripts/"]
+
+[lint.rules]
+"@typescript-eslint/no-unused-vars" = ["error", { argsIgnorePattern = "^_" }]
+"@typescript-eslint/no-explicit-any" = "warn"

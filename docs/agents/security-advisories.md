@@ -25,8 +25,9 @@ it.
 is the version requiring `minimatch ^11`. The chain is dev/build-time only and the
 full gate suite passes with it.
 
-**Revisit** when `eslint`, `typescript-eslint` and `workbox-build` stop pinning
-`minimatch ^10`; drop the override then.
+**Revisit** when `workbox-build` stops pinning `minimatch ^10`; drop the
+override then. After replacing ESLint with `bun lint`, this workbox-build chain
+is the only remaining consumer of the override.
 
 ## Accepted risk: `deepmerge` prototype-poisoning guard bypass (2026-10-28)
 

@@ -5,7 +5,7 @@ Every task ends with the same six gates. They are fast; run them, don't guess.
 | #   | Command                | What it covers                                                            |
 | --- | ---------------------- | ------------------------------------------------------------------------- |
 | 1   | `bun run format:check` | `bun fmt --check` over **the whole repo**, including `.yml`/`.json`/`.md` |
-| 2   | `bun run lint`         | ESLint on `src/**/*.{ts,tsx}` only                                        |
+| 2   | `bun run lint`         | `bun lint` on `src/**/*.{ts,tsx}` only                                    |
 | 3   | `bun run typecheck`    | `tsc -b` (app + server) and `tsc --noEmit` (server seam)                  |
 | 4   | `bun run test`         | `bun test` single run                                                     |
 | 5   | `bun run test:server`  | Server HTTP seam under Bun (`bun:test`)                                   |
@@ -18,10 +18,13 @@ Every task ends with the same six gates. They are fast; run them, don't guess.
 normalises quoting — write `'false'`, not `"false"`. Run `bun run format` to fix
 everything before committing.
 
-**Lint scope is narrow.** `eslint src` skips `scripts/`, `e2e/` and config files
-(`eslint.config.js` also ignores `dist/`, `dist-server/`, `node_modules/`). A clean
-lint does not mean `scripts/build-locale.mjs` is correct. `no-explicit-any` is a
-**warning**, so a clean run can still contain `any`.
+**Lint scope is narrow.** `bun lint src` skips `scripts/`, `e2e/` and config
+files; `bunfig.toml` → `[lint] ignorePatterns` also ignores `dist/`,
+`dist-server/`, `node_modules/`. A clean lint does not mean
+`scripts/build-locale.mjs` is correct. `@typescript-eslint/no-explicit-any` is a
+**warning**, so a clean run can still contain `any`. Because `react` is in
+`package.json`, `bun lint` also enables React hooks rules (exhaustive-deps
+warnings do not fail the run).
 
 **Typecheck runs project builds and the seam project.** `tsc -b` is incremental
 and caches in `node_modules/.tmp/`; it builds `tsconfig.app.json` and

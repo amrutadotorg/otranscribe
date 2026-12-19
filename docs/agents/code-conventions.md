@@ -66,7 +66,7 @@ and `tsconfig.node.json`. What is actually enforced:
 - `erasableSyntaxOnly` — no parameter properties, no `enum`.
 - `noFallthroughCasesInSwitch`.
 - `skipLibCheck`, `moduleResolution: bundler`, `noEmit` (Vite emits).
-- ESLint: `@typescript-eslint/no-explicit-any` is a **warning**, not an error.
+- `bun lint`: `@typescript-eslint/no-explicit-any` is a **warning**, not an error.
 
 Consequences: assume `null`/`undefined` are possible only where you said so — the
 compiler will not force you. Prefer `unknown` over `any`; no `as any` exceptions
