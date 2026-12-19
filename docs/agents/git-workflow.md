@@ -37,7 +37,7 @@ Examples:
   requirement and GitHub prints a "Bypassed rule violations" notice; CI then runs on
   the pushed commit rather than before merge. Don't treat a bypass as a green build.
 - Commits that touch `docker-compose.prod.yml` or `.github/*.yml` must pass
-  `bunx prettier --check .` (see [verification](verification.md)).
+  `bun run format:check` (see [verification](verification.md)).
 
 ## Never commit
 

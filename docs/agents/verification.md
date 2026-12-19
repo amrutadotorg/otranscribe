@@ -2,21 +2,21 @@
 
 Every task ends with the same six gates. They are fast; run them, don't guess.
 
-| #   | Command                | What it covers                                                   |
-| --- | ---------------------- | ---------------------------------------------------------------- |
-| 1   | `bun run format:check` | Prettier over **the whole repo**, including `.yml`/`.json`/`.md` |
-| 2   | `bun run lint`         | ESLint on `src/**/*.{ts,tsx}` only                               |
-| 3   | `bun run typecheck`    | `tsc -b` (app + server) and `tsc --noEmit` (server seam)         |
-| 4   | `bun run test`         | Vitest single run                                                |
-| 5   | `bun run test:server`  | Server HTTP seam under Bun (`bun:test`)                          |
-| 6   | `bunx knip`            | Unused files, exports and dependencies                           |
+| #   | Command                | What it covers                                                            |
+| --- | ---------------------- | ------------------------------------------------------------------------- |
+| 1   | `bun run format:check` | `bun fmt --check` over **the whole repo**, including `.yml`/`.json`/`.md` |
+| 2   | `bun run lint`         | ESLint on `src/**/*.{ts,tsx}` only                                        |
+| 3   | `bun run typecheck`    | `tsc -b` (app + server) and `tsc --noEmit` (server seam)                  |
+| 4   | `bun run test`         | Vitest single run                                                         |
+| 5   | `bun run test:server`  | Server HTTP seam under Bun (`bun:test`)                                   |
+| 6   | `bunx knip`            | Unused files, exports and dependencies                                    |
 
 ## Gate notes
 
-**Formatting covers YAML.** CI runs `prettier --check .` from the repo root, so
-`docker-compose.prod.yml` and `.github/*.yml` are in scope. Prettier normalises
-quoting — write `'false'`, not `"false"`. Run `bun run format` to fix everything
-before committing.
+**Formatting covers YAML.** CI runs `bun fmt --check` from the repo root, so
+`docker-compose.prod.yml` and `.github/*.yml` are in scope. Bun's formatter
+normalises quoting — write `'false'`, not `"false"`. Run `bun run format` to fix
+everything before committing.
 
 **Lint scope is narrow.** `eslint src` skips `scripts/`, `e2e/` and config files
 (`eslint.config.js` also ignores `dist/`, `dist-server/`, `node_modules/`). A clean
