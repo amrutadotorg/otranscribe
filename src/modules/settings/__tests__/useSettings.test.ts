@@ -38,9 +38,9 @@ describe('deepMerge', () => {
     const result = deepMerge(defaults, overrides);
 
     // Result should not have the restricted keys copied over
-    expect(result).not.toHaveProperty('__proto__');
-    expect(result).not.toHaveProperty('constructor');
-    expect(result).not.toHaveProperty('prototype');
+    expect(Object.hasOwn(result, '__proto__')).toBe(false);
+    expect(Object.hasOwn(result, 'constructor')).toBe(false);
+    expect(Object.hasOwn(result, 'prototype')).toBe(false);
 
     // Global Object prototype should NOT be polluted
     expect({}).not.toHaveProperty('polluted');

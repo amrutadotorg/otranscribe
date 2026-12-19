@@ -86,14 +86,4 @@ export default defineConfig({
       },
     },
   },
-  test: {
-    environment: 'jsdom',
-    globals: true,
-    // The server seam test runs under Bun (`bun run test:server`), not Vitest.
-    exclude: [
-      '**/node_modules/**',
-      '**/e2e/**',
-      'src/server/__tests__/http.test.ts',
-    ],
-  },
 });

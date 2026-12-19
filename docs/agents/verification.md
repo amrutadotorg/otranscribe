@@ -7,7 +7,7 @@ Every task ends with the same six gates. They are fast; run them, don't guess.
 | 1   | `bun run format:check` | `bun fmt --check` over **the whole repo**, including `.yml`/`.json`/`.md` |
 | 2   | `bun run lint`         | ESLint on `src/**/*.{ts,tsx}` only                                        |
 | 3   | `bun run typecheck`    | `tsc -b` (app + server) and `tsc --noEmit` (server seam)                  |
-| 4   | `bun run test`         | Vitest single run                                                         |
+| 4   | `bun run test`         | `bun test` single run                                                     |
 | 5   | `bun run test:server`  | Server HTTP seam under Bun (`bun:test`)                                   |
 | 6   | `bunx knip`            | Unused files, exports and dependencies                                    |
 
@@ -31,24 +31,29 @@ and caches in `node_modules/.tmp/`; it builds `tsconfig.app.json` and
 `tsconfig.json` has `files: []` and only `references`, which is why `tsc --noEmit`
 at the root is a no-op that exits 0.
 
-**Knip ignores the server.** `knip.json` sets `ignore: ["src/server/**"]`, so unused
-server exports won't be reported. Knip runs under Node — if it crashes with an
+**Knip ignores the server and Bun-provided test packages.** `knip.json` sets
+`ignore: ["src/server/**"]`, so unused server exports won't be reported. It also
+sets `ignoreDependencies: ["bun-types", "jsdom", "vitest"]`: `bun-types` supplies
+the `vitest`/test type shim (via `@types/bun`), `jsdom` is loaded by `bun test`
+via `bunfig.toml`, and `vitest` is Bun's built-in compatibility module, so none
+appears as a direct runtime dependency. Knip runs under Node — if it crashes with an
 array-buffer or ABI error, check `node -v` against `.nvmrc`.
 
 **Bun installs; Node runs the frontend tooling; Bun runs the server.** `bun run
-<script>` reads `package.json`, but Vitest, Playwright, `tsc` and Vite still
-execute under Node. `bun run test:server` starts the real `Bun.serve` server on
-an ephemeral port and talks to it over `fetch`. The container ships Bun only,
-with no installed dependency tree.
+<script>` reads `package.json`, but Playwright, `tsc` and Vite still
+execute under Node. `bun run test` and `bun run test:server` run under Bun.
+`bun run test:server` starts the real `Bun.serve` server on an ephemeral port and
+talks to it over `fetch`. The container ships Bun only, with no installed
+dependency tree.
 
 `tsconfig.app.json` excludes `src/server`; `tsconfig.node.json` compiles it with
 `types: ["node", "bun"]` and excludes `src/server/__tests__`. The seam test is
 typechecked separately by `tsconfig.server-test.json`.
 
-**The server seam test is excluded from Vitest** (`vite.config.ts` →
-`test.exclude`) and from the two build projects, but `bun run typecheck` checks it
-via `tsconfig.server-test.json`. It needs Bun on `PATH`; run it with
-`bun run test:server`, never `vitest`.
+**The server seam test is excluded from the unit run** (`bunfig.toml` →
+`[test] pathIgnorePatterns`) and from the two build projects, but `bun run
+typecheck` checks it via `tsconfig.server-test.json`. It needs Bun on `PATH`; run
+it with `bun run test:server`.
 
 ## When e2e is required
 

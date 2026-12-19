@@ -14,7 +14,7 @@
 | Server      | Bun `Bun.serve` (no Express), separate TS project → `dist-server/`        |
 | PWA         | `vite-plugin-pwa` (Workbox)                                               |
 | i18n        | Custom INI parser, per-language files                                     |
-| Tests       | Vitest (jsdom) + Playwright (chromium) + Bun (server seam)                |
+| Tests       | Bun test (jsdom) + Playwright (chromium) + Bun (server seam)              |
 
 ## Directory map
 
@@ -45,17 +45,17 @@ Outside `src/`: `e2e/` (Playwright), `test-fixtures/` (`.otr` + audio),
 
 ## Key files
 
-| File                                         | Purpose                                     |
-| -------------------------------------------- | ------------------------------------------- |
-| `src/App.tsx`                                | View state, theme, provider composition     |
-| `src/modules/audio-engine/PlayerContext.tsx` | Global player state + controls              |
-| `src/modules/editor/Editor.tsx`              | TipTap configuration                        |
-| `src/modules/file-io/otrFormat.ts`           | `.otr` parse/serialise                      |
-| `src/modules/settings/useSettings.ts`        | Settings persistence + deep merge           |
-| `src/types/settings.d.ts`                    | `AppSettings` — the settings schema         |
-| `src/modules/hls/`                           | Bunny link resolution + HLS URL validation  |
-| `src/modules/audio-engine/drivers/`          | Local, YouTube and HLS player drivers       |
-| `vite.config.ts`                             | Build, PWA, proxy, `@` alias, Vitest config |
+| File                                         | Purpose                                    |
+| -------------------------------------------- | ------------------------------------------ |
+| `src/App.tsx`                                | View state, theme, provider composition    |
+| `src/modules/audio-engine/PlayerContext.tsx` | Global player state + controls             |
+| `src/modules/editor/Editor.tsx`              | TipTap configuration                       |
+| `src/modules/file-io/otrFormat.ts`           | `.otr` parse/serialise                     |
+| `src/modules/settings/useSettings.ts`        | Settings persistence + deep merge          |
+| `src/types/settings.d.ts`                    | `AppSettings` — the settings schema        |
+| `src/modules/hls/`                           | Bunny link resolution + HLS URL validation |
+| `src/modules/audio-engine/drivers/`          | Local, YouTube and HLS player drivers      |
+| `vite.config.ts`                             | Build, PWA, proxy, `@` alias               |
 
 ## Media sources
 

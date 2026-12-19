@@ -11,8 +11,8 @@ transliteration proxy. Repo
 - **Package manager:** Bun `1.5.0`. Use
   `bun install --frozen-lockfile --ignore-scripts` — `bun.lock` is committed and
   lifecycle scripts stay blocked.
-- **Node:** `26.15.1`, pinned in `.nvmrc`. Node still runs Vitest, Playwright and
-  the `tsc`/Vite toolchain. Run `nvm use` before the gates.
+- **Node:** `26.15.1`, pinned in `.nvmrc`. Node still runs Playwright and the
+  `tsc`/Vite toolchain. Run `nvm use` before the gates.
 - **Typecheck:** `bun run typecheck` (`tsc -b` plus
   `tsc --noEmit -p tsconfig.server-test.json`). Do **not** use `bunx tsc --noEmit`:
   the root `tsconfig.json` is solution-style (`files: []`), so it compiles zero files
@@ -44,16 +44,16 @@ Add `bun run test:e2e` when you touch UI or player logic. CI runs the same set p
 
 ## Where to look
 
-| Doc                                                       | Use it for                                                 |
-| --------------------------------------------------------- | ---------------------------------------------------------- |
-| [verification](docs/agents/verification.md)               | What each gate covers, CI parity, when e2e is required     |
-| [architecture](docs/agents/architecture.md)               | Stack, directory map, key files, cross-cutting patterns    |
-| [code-conventions](docs/agents/code-conventions.md)       | Components, state, styling, TypeScript, imports, server    |
-| [testing](docs/agents/testing.md)                         | Vitest/Playwright layout, fixtures, backwards-compat rules |
-| [i18n](docs/agents/i18n.md)                               | INI format, `t()`/`tHtml()`, adding a language             |
-| [features](docs/agents/features.md)                       | Phonetic input, flushSync, `.otr` compatibility            |
-| [deployment](docs/agents/deployment.md)                   | Docker deploy, Dependabot, Node upgrades, nginx            |
-| [security-advisories](docs/agents/security-advisories.md) | Current overrides and accepted risks                       |
+| Doc                                                       | Use it for                                              |
+| --------------------------------------------------------- | ------------------------------------------------------- |
+| [verification](docs/agents/verification.md)               | What each gate covers, CI parity, when e2e is required  |
+| [architecture](docs/agents/architecture.md)               | Stack, directory map, key files, cross-cutting patterns |
+| [code-conventions](docs/agents/code-conventions.md)       | Components, state, styling, TypeScript, imports, server |
+| [testing](docs/agents/testing.md)                         | Bun/Playwright layout, fixtures, backwards-compat rules |
+| [i18n](docs/agents/i18n.md)                               | INI format, `t()`/`tHtml()`, adding a language          |
+| [features](docs/agents/features.md)                       | Phonetic input, flushSync, `.otr` compatibility         |
+| [deployment](docs/agents/deployment.md)                   | Docker deploy, Dependabot, Node upgrades, nginx         |
+| [security-advisories](docs/agents/security-advisories.md) | Current overrides and accepted risks                    |
 
 ## Non-negotiables
 

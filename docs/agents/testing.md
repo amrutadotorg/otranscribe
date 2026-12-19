@@ -1,13 +1,16 @@
 # Testing
 
-## Unit tests — Vitest
+## Unit tests — Bun
 
 - Colocated in `__tests__/` next to the module they cover:
   `src/modules/file-io/__tests__/otrFormat.test.ts`.
 - Naming: `*.test.ts` / `*.test.tsx`.
-- Environment: `jsdom` globally (`vite.config.ts` → `test.environment`), `globals:
-true` so `describe`/`it`/`expect` need no import.
-- `e2e/**` is excluded from Vitest; a `.spec.ts` in `e2e/` is not a unit test.
+- Environment: `bun test` with `jsdom` globally (`bunfig.toml` → `[test]`),
+  `globals = "vitest"` so `describe`/`it`/`expect` need no import. Tests import
+  from `'vitest'`; Bun ships a compatibility module for it. `tsconfig.app.json`
+  loads `bun-types/vitest-globals` for the shim's types, and `knip.json` ignores
+  the Bun-provided `bun-types`, `vitest` and `jsdom` dependencies.
+- `e2e/**` is excluded from `bun test`; a `.spec.ts` in `e2e/` is not a unit test.
 - Per-file environment override when needed (e.g. `src/__tests__/contrast.test.ts`
   uses `@vitest-environment node` because it only reads CSS text).
 
@@ -22,9 +25,11 @@ manual smoke, while Playwright only checks the start-screen option and modal.
 ## Server seam — Bun
 
 `src/server/__tests__/http.test.ts` is the only server test and the behavioral
-contract for routing, cache headers and the SSO gate. It is not a Vitest test:
+contract for routing, cache headers and the SSO gate. It runs under Bun
+(`bun:test`):
 
-- Runs under Bun (`bun:test`) via `bun run test:server`.
+- Runs via `bun run test:server` with `--environment=node`; the script overrides
+  `pathIgnorePatterns` so the server test is not filtered out.
 - Starts the real `Bun.serve` server with `startServer({ port: 0, distDir })` on
   an ephemeral port and speaks HTTP over `fetch`; no fabricated Request/Response
   objects.
@@ -34,8 +39,8 @@ contract for routing, cache headers and the SSO gate. It is not a Vitest test:
 - Stubs only the Google Input Tools upstream fetch; local requests pass through.
 - Pins the static rules: missing file-like paths 404, extension-less paths get
   the shell, `/assets/*` immutable, everything else `no-cache`.
-- Excluded from Vitest (`vite.config.ts` → `test.exclude`) and from both
-  TypeScript projects.
+- Excluded from the unit `bun test` run (`bunfig.toml` → `[test]
+pathIgnorePatterns`) and from both TypeScript projects.
 
 When the server implementation changes, keep this file untouched except for
 behavior the contract deliberately gains.

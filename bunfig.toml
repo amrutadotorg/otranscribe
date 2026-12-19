@@ -4,3 +4,8 @@ singleQuote = true
 trailingComma = "all"
 printWidth = 80
 tabWidth = 2
+
+[test]
+environment = "jsdom"
+globals = "vitest"
+pathIgnorePatterns = ["e2e/**", "src/server/**"]
