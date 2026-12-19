@@ -67,6 +67,8 @@ and `tsconfig.node.json`. What is actually enforced:
 - `noFallthroughCasesInSwitch`.
 - `skipLibCheck`, `moduleResolution: bundler`, `noEmit` (Vite emits).
 - `bun lint`: `@typescript-eslint/no-explicit-any` is a **warning**, not an error.
+- Typecheck gate uses `bun check` (TypeScript 7.1 semantics); `build` still runs
+  `tsc -b` (installed TypeScript 6.x) to emit `dist-server/`.
 
 Consequences: assume `null`/`undefined` are possible only where you said so — the
 compiler will not force you. Prefer `unknown` over `any`; no `as any` exceptions

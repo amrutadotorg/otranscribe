@@ -13,10 +13,11 @@ transliteration proxy. Repo
   lifecycle scripts stay blocked.
 - **Node:** `26.15.1`, pinned in `.nvmrc`. Node still runs Playwright and the
   `tsc`/Vite toolchain. Run `nvm use` before the gates.
-- **Typecheck:** `bun run typecheck` (`tsc -b` plus
-  `tsc --noEmit -p tsconfig.server-test.json`). Do **not** use `bunx tsc --noEmit`:
-  the root `tsconfig.json` is solution-style (`files: []`), so it compiles zero files
-  and exits 0.
+- **Typecheck:** `bun run typecheck` (`bun check -b` plus
+  `bun check -p tsconfig.server-test.json`). `bun check` follows project
+  references and does not emit; `tsc -b` stays in `build` for emission. Do
+  **not** use `bunx tsc --noEmit`: the root `tsconfig.json` is solution-style
+  (`files: []`), so it compiles zero files and exits 0.
 - **Server has a separate build:** `bun run build:server` → `dist-server/`.
   `bun run server` and `bun run dev:server` execute `dist-server/run.js`; neither
   rebuilds or watches. `src/server/index.ts` exports `startServer()` (`Bun.serve`,

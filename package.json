@@ -21,7 +21,7 @@
     "test:server": "bun test --environment=node --path-ignore-patterns='e2e/**' src/server/__tests__/http.test.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "typecheck": "tsc -b && tsc --noEmit -p tsconfig.server-test.json",
+    "typecheck": "bun check -b && bun check -p tsconfig.server-test.json",
     "knip": "knip",
     "server": "bun dist-server/run.js",
     "dev:server": "NODE_ENV=development bun dist-server/run.js"

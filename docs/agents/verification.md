@@ -6,7 +6,7 @@ Every task ends with the same six gates. They are fast; run them, don't guess.
 | --- | ---------------------- | ------------------------------------------------------------------------- |
 | 1   | `bun run format:check` | `bun fmt --check` over **the whole repo**, including `.yml`/`.json`/`.md` |
 | 2   | `bun run lint`         | `bun lint` on `src/**/*.{ts,tsx}` only                                    |
-| 3   | `bun run typecheck`    | `tsc -b` (app + server) and `tsc --noEmit` (server seam)                  |
+| 3   | `bun run typecheck`    | `bun check -b` (app + server) and seam project                            |
 | 4   | `bun run test`         | `bun test` single run                                                     |
 | 5   | `bun run test:server`  | Server HTTP seam under Bun (`bun:test`)                                   |
 | 6   | `bunx knip`            | Unused files, exports and dependencies                                    |
@@ -26,13 +26,15 @@ files; `bunfig.toml` → `[lint] ignorePatterns` also ignores `dist/`,
 `package.json`, `bun lint` also enables React hooks rules (exhaustive-deps
 warnings do not fail the run).
 
-**Typecheck runs project builds and the seam project.** `tsc -b` is incremental
-and caches in `node_modules/.tmp/`; it builds `tsconfig.app.json` and
-`tsconfig.node.json`. The second command,
-`tsc --noEmit -p tsconfig.server-test.json`, typechecks the server seam test
+**Typecheck checks both projects and the seam project.** `bun check -b` follows
+`references` and checks `tsconfig.app.json` and `tsconfig.node.json` without
+emitting files; it does not cache unless `-i` is passed. The second command,
+`bun check -p tsconfig.server-test.json`, typechecks the server seam test
 (`src/server/__tests__`), which the build projects exclude. The root
-`tsconfig.json` has `files: []` and only `references`, which is why `tsc --noEmit`
-at the root is a no-op that exits 0.
+`tsconfig.json` has `files: []` and only `references`; unlike plain
+`tsc --noEmit`, `bun check` follows them. `tsc -b` remains in `bun run build` to
+emit `dist-server/`. `bun check` reports TypeScript 7.1 semantics while the
+installed `typescript` package is 6.x; both currently agree on this repo.
 
 **Knip ignores the server and Bun-provided test packages.** `knip.json` sets
 `ignore: ["src/server/**"]`, so unused server exports won't be reported. It also
