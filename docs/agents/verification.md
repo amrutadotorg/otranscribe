@@ -81,8 +81,8 @@ is already running, so no manual `bun run dev` is needed.
 
 ```text
 bun install --frozen-lockfile --ignore-scripts → test:server → lint → format:check
-      → test → build (bun check -b && vite build) → knip → playwright install chromium
-      → test:e2e → docker build
+      → typecheck → test → build (bun check -b && vite build) → knip
+      → playwright install chromium → test:e2e → docker build
 ```
 
 Green CI is the same bar as local verification, plus the production bundle and

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * build-locale.mjs — Build per-language .ini files + manifest
  *
@@ -12,7 +12,7 @@
  *     → inlines en-US into the JS bundle, so the default language needs
  *       ZERO network requests (no flash of raw keys on first load).
  *
- * Run: node scripts/build-locale.mjs
+ * Run: bun scripts/build-locale.mjs (or bun run build:locale)
  */
 
 import fs from 'node:fs';
