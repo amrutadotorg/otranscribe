@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.5-alpine AS build
+FROM oven/bun:1.5.0-alpine AS build
 
 WORKDIR /app
 
@@ -15,7 +15,7 @@ RUN bun run build:server
 
 # ─── Production stage ──────────────────────────────────────────
 
-FROM oven/bun:1.4.5-alpine
+FROM oven/bun:1.5.0-alpine
 
 WORKDIR /app
 ENV NODE_ENV=production

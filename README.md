@@ -15,7 +15,7 @@ Load audio/video files (local, YouTube, or Bunny/HLS) and transcribe them with a
 
 ## Development
 
-Requires Bun `1.4.5` (install and script runner) and Node `26.15.1` (see
+Requires Bun `1.5.0` (install and script runner) and Node `26.15.1` (see
 `.nvmrc`; Vitest, Playwright and the `tsc`/Vite toolchain run under Node). The
 production image ships Bun only.
 
@@ -51,7 +51,7 @@ docker exec nginx nginx -t && docker exec nginx nginx -s reload
 After deploying, hard-refresh (Ctrl+Shift+R) or unregister the service worker to
 pick up the new bundle.
 
-The runtime image is `oven/bun:1.4.5-alpine` with only `dist/`, `dist-server/`
+The runtime image is `oven/bun:1.5.0-alpine` with only `dist/`, `dist-server/`
 and `package.json` copied in: no installed dependencies, no Node, no npm.
 
 ## Testing

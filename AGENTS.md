@@ -8,7 +8,7 @@ transliteration proxy. Repo
 
 ## Essentials
 
-- **Package manager:** Bun `1.4.5`. Use
+- **Package manager:** Bun `1.5.0`. Use
   `bun install --frozen-lockfile --ignore-scripts` — `bun.lock` is committed and
   lifecycle scripts stay blocked.
 - **Node:** `26.15.1`, pinned in `.nvmrc`. Node still runs Vitest, Playwright and

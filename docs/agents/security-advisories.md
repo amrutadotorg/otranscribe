@@ -47,7 +47,7 @@ full gate suite passes with it.
 
 Node.js bundled a vulnerable Brotli decoder (OOB write → potential RCE) through
 24.22.0, fixed in 24.22.1. The container runtime is Bun
-(`oven/bun:1.4.5-alpine`, JavaScriptCore), so the Node decoder is not in the
+(`oven/bun:1.5.0-alpine`, JavaScriptCore), so the Node decoder is not in the
 image at all (the base image's `node` symlink is removed in the Dockerfile); the
 host Node used for tests and tooling is 26.15.1, well past the fix.
 

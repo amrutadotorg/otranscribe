@@ -26,7 +26,7 @@ next request.
 
 - Image `transcribe:prod`, built locally (`pull_policy: never`), so DIUN is disabled
   for it via a label. Its base image is watched separately (see below).
-- Both stages use `oven/bun:1.4.5-alpine`. The runtime stage copies only `dist/`,
+- Both stages use `oven/bun:1.5.0-alpine`. The runtime stage copies only `dist/`,
   `dist-server/` and `package.json` from the build stage — nothing is installed at
   runtime. The image has no `node_modules`, no Node and no npm (the base image's
   `node -> bun` symlink is removed in the Dockerfile). A built image is ~117 MB;
@@ -127,8 +127,10 @@ failure rather than a clear error.
 | --------------------------------- | ---------------------------- | --------------------------------------- |
 | `.nvmrc`                          | `26.15.1` (also CI's source) | every Node bump                         |
 | `package.json` → `engines.node`   | `>=26`                       | major only                              |
-| `package.json` → `packageManager` | `bun@1.4.5`                  | every Bun bump                          |
-| `Dockerfile` → both `FROM` lines  | `oven/bun:1.4.5-alpine`      | every Bun bump                          |
+| `package.json` → `packageManager` | `bun@1.5.0`                  | every Bun bump                          |
+| `Dockerfile` → both `FROM` lines  | `oven/bun:1.5.0-alpine`      | every Bun bump                          |
+| `.github/workflows/ci.yml`        | `bun-version: 1.5.0`         | every Bun bump                          |
+| `package.json` → `@types/bun`     | `^1.5.0`                     | every Bun bump                          |
 | `package.json` → `@types/node`    | `^26.6.6`                    | major only (patch/minor via Dependabot) |
 
 Node remains a host requirement for Vitest, Playwright, `tsc` and Vite, and for
