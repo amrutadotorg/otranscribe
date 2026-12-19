@@ -12,13 +12,14 @@ transliteration proxy. Repo
   `bun install --frozen-lockfile --ignore-scripts` — `bun.lock` is committed and
   lifecycle scripts stay blocked.
 - **Node:** `26.15.1`, pinned in `.nvmrc`. Node still runs Playwright and the
-  `tsc`/Vite toolchain. Run `nvm use` before the gates.
+  Vite toolchain. Run `nvm use` before the gates.
 - **Typecheck:** `bun run typecheck` (`bun check -b` plus
   `bun check -p tsconfig.server-test.json`). `bun check` follows project
-  references and does not emit; `tsc -b` stays in `build` for emission. Do
-  **not** use `bunx tsc --noEmit`: the root `tsconfig.json` is solution-style
-  (`files: []`), so it compiles zero files and exits 0.
-- **Server has a separate build:** `bun run build:server` → `dist-server/`.
+  references and does not emit files. Do **not** substitute plain `tsc --noEmit`:
+  the root `tsconfig.json` is solution-style (`files: []`), so it compiles zero
+  files and exits 0.
+- **Server has a separate build:** `bun run build:server` bundles
+  `src/server/run.ts` with `bun build` → `dist-server/run.js`.
   `bun run server` and `bun run dev:server` execute `dist-server/run.js`; neither
   rebuilds or watches. `src/server/index.ts` exports `startServer()` (`Bun.serve`,
   no Express) and has no import-time side effects; `run.ts` is the process entry.

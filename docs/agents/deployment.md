@@ -133,8 +133,8 @@ failure rather than a clear error.
 | `package.json` → `@types/bun`     | `^1.5.0`                     | every Bun bump                          |
 | `package.json` → `@types/node`    | `^26.6.6`                    | major only (patch/minor via Dependabot) |
 
-Node remains a host requirement for Playwright, `tsc` and Vite, and for
-`bun run` to execute those tools. The production image ships Bun only. Outside the
+Node remains a host requirement for Playwright and Vite, and for `bun run` to
+execute those tools. The production image ships Bun only. Outside the
 repo, the host's nvm `default` alias must match `.nvmrc`: `.nvmrc` drives CI, nvm
 drives local tests. Bump it in the same pass —
 `nvm install <ver> && nvm use && nvm alias default <ver>` (an install alone does not

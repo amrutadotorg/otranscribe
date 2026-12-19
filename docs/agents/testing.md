@@ -8,8 +8,9 @@
 - Environment: `bun test` with `jsdom` globally (`bunfig.toml` → `[test]`),
   `globals = "vitest"` so `describe`/`it`/`expect` need no import. Tests import
   from `'vitest'`; Bun ships a compatibility module for it. `tsconfig.app.json`
-  loads `bun-types/vitest-globals` for the shim's types, and `knip.json` ignores
-  the Bun-provided `bun-types`, `vitest` and `jsdom` dependencies.
+  loads `bun-types/vitest-globals` for the shim's types. `knip.json` ignores
+  `@types/youtube`, `vitest` and `jsdom` because they are loaded globally via
+  tsconfig/`bunfig.toml` rather than imported directly.
 - `e2e/**` is excluded from `bun test`; a `.spec.ts` in `e2e/` is not a unit test.
 - Per-file environment override when needed (e.g. `src/__tests__/contrast.test.ts`
   uses `@vitest-environment node` because it only reads CSS text).

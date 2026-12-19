@@ -32,20 +32,24 @@ emitting files; it does not cache unless `-i` is passed. The second command,
 `bun check -p tsconfig.server-test.json`, typechecks the server seam test
 (`src/server/__tests__`), which the build projects exclude. The root
 `tsconfig.json` has `files: []` and only `references`; unlike plain
-`tsc --noEmit`, `bun check` follows them. `tsc -b` remains in `bun run build` to
-emit `dist-server/`. `bun check` reports TypeScript 7.1 semantics while the
-installed `typescript` package is 6.x; both currently agree on this repo.
+`tsc --noEmit`, `bun check` follows them. The `typescript` package is not
+installed; the IDE uses its own TypeScript, while Bun's checker reports
+TypeScript 7.1 semantics. The app build runs `bun check -b && vite build`; the
+server build bundles `src/server/run.ts` with `bun build` to
+`dist-server/run.js`.
 
-**Knip ignores the server and Bun-provided test packages.** `knip.json` sets
+**Knip ignores the server and globally loaded packages.** `knip.json` sets
 `ignore: ["src/server/**"]`, so unused server exports won't be reported. It also
-sets `ignoreDependencies: ["bun-types", "jsdom", "vitest"]`: `bun-types` supplies
-the `vitest`/test type shim (via `@types/bun`), `jsdom` is loaded by `bun test`
-via `bunfig.toml`, and `vitest` is Bun's built-in compatibility module, so none
-appears as a direct runtime dependency. Knip runs under Node — if it crashes with an
-array-buffer or ABI error, check `node -v` against `.nvmrc`.
+sets `ignoreDependencies: ["@types/youtube", "jsdom", "vitest"]`:
+`@types/youtube` is loaded via `tsconfig.app.json` `types`, `jsdom` is loaded by
+`bun test` via `bunfig.toml`, and `vitest` is Bun's built-in compatibility
+module. Knip's TypeScript plugin is inactive without the `typescript` package,
+so it does not resolve tsconfig `types` entries on its own. Knip runs under Node
+— if it crashes with an array-buffer or ABI error, check `node -v` against
+`.nvmrc`.
 
 **Bun installs; Node runs the frontend tooling; Bun runs the server.** `bun run
-<script>` reads `package.json`, but Playwright, `tsc` and Vite still
+<script>` reads `package.json`, but Playwright and Vite still
 execute under Node. `bun run test` and `bun run test:server` run under Bun.
 `bun run test:server` starts the real `Bun.serve` server on an ephemeral port and
 talks to it over `fetch`. The container ships Bun only, with no installed
@@ -77,7 +81,7 @@ is already running, so no manual `bun run dev` is needed.
 
 ```text
 bun install --frozen-lockfile --ignore-scripts → test:server → lint → format:check
-      → test → build (tsc -b && vite build) → knip → playwright install chromium
+      → test → build (bun check -b && vite build) → knip → playwright install chromium
       → test:e2e → docker build
 ```
 

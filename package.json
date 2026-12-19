@@ -9,9 +9,9 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "bun check -b && vite build",
     "build:locale": "bun scripts/build-locale.mjs",
-    "build:server": "tsc --project tsconfig.node.json",
+    "build:server": "rm -rf dist-server && bun build src/server/run.ts --target=bun --outdir dist-server",
     "lint": "bun lint src",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
@@ -50,7 +50,6 @@
     "@vitejs/plugin-react": "^6.0.3",
     "jsdom": "~30.1.3",
     "knip": "^6.27.0",
-    "typescript": "~6.0.2",
     "vite": "^8.3.5",
     "vite-plugin-pwa": "^1.3.0"
   },

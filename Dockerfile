@@ -10,7 +10,7 @@ RUN bun install --frozen-lockfile --ignore-scripts
 COPY . .
 RUN bun run build
 
-# Build the TypeScript server
+# Bundle the Bun server
 RUN bun run build:server
 
 # ─── Production stage ──────────────────────────────────────────

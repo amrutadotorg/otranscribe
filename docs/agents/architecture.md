@@ -4,14 +4,14 @@
 
 | Concern     | Choice                                                                    |
 | ----------- | ------------------------------------------------------------------------- |
-| UI          | React 19, TypeScript 6, Vite 8                                            |
+| UI          | React 19, TypeScript, Vite 8                                              |
 | Editor      | TipTap 3 (StarterKit + Bold/Italic/Underline, custom Timestamp node)      |
 | Styling     | Plain CSS + custom properties in `src/index.css`; no CSS modules/Tailwind |
 | State       | React Context (`PlayerContext`, `I18nContext`) + hooks (`useSettings`)    |
 | Routing     | Manual `AppView` state in `App.tsx`; no React Router                      |
 | Persistence | `localStorage` (settings, backups)                                        |
 | Playback    | HTML5 audio/video, YouTube iframe API, native HLS or lazy `hls.js`        |
-| Server      | Bun `Bun.serve` (no Express), separate TS project → `dist-server/`        |
+| Server      | Bun `Bun.serve` (no Express), bundled with `bun build` → `dist-server/`   |
 | PWA         | `vite-plugin-pwa` (Workbox)                                               |
 | i18n        | Custom INI parser, per-language files                                     |
 | Tests       | Bun test (jsdom) + Playwright (chromium) + Bun (server seam)              |

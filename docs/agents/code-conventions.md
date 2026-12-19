@@ -67,8 +67,8 @@ and `tsconfig.node.json`. What is actually enforced:
 - `noFallthroughCasesInSwitch`.
 - `skipLibCheck`, `moduleResolution: bundler`, `noEmit` (Vite emits).
 - `bun lint`: `@typescript-eslint/no-explicit-any` is a **warning**, not an error.
-- Typecheck gate uses `bun check` (TypeScript 7.1 semantics); `build` still runs
-  `tsc -b` (installed TypeScript 6.x) to emit `dist-server/`.
+- Typecheck gate uses `bun check` (TypeScript 7.1 semantics); `build` runs
+  `bun check -b && vite build`, and the server is bundled with `bun build`.
 
 Consequences: assume `null`/`undefined` are possible only where you said so — the
 compiler will not force you. Prefer `unknown` over `any`; no `as any` exceptions
@@ -87,7 +87,7 @@ Use string-literal unions instead of enums, and put shared interfaces in
 ## Server (`src/server/`)
 
 - Separate TypeScript project (`tsconfig.node.json`, with `node` + `bun` types)
-  compiled to `dist-server/`.
+  bundled with `bun build` to `dist-server/run.js`.
 - `Bun.serve` — no Express, no middleware. One file per concern
   (`sso.ts`, `transliterateProxy.ts`); each exports a `Request → Response`
   handler (`ssoGate` returns `Response | null` to continue routing).
@@ -104,7 +104,7 @@ Use string-literal unions instead of enums, and put shared interfaces in
   `process.loadEnvFile()` in `run.ts` (it throws if `.env` is missing or
   malformed — the catch there is intentional).
 - The server requires Bun (`Bun.serve`, `Bun.file`). `bun run dev:server` runs the
-  compiled `dist-server/run.js`; rebuild with `bun run build:server` after edits.
+  bundled `dist-server/run.js`; rebuild with `bun run build:server` after edits.
 - Server behavior is pinned by the HTTP seam test — see
   [testing](testing.md#server-seam--bun).
 
