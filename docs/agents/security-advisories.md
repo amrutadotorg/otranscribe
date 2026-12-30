@@ -29,6 +29,10 @@ full gate suite passes with it.
 override then. After replacing ESLint with `bun lint`, this workbox-build chain
 is the only remaining consumer of the override.
 
+A second `minimatch` advisory — superlinear compile-time CPU DoS in `mergeRows`
+(11.0.0–11.0.24) — surfaced in the 2026-12-30 audit. The exact override pin was
+raised from `11.0.10` to `11.0.31` (`bun.lock` updated, `bun audit` clean).
+
 ## Accepted risk: `deepmerge` prototype-poisoning guard bypass (2026-10-28)
 
 - [GHSA-gcqx-w48m-w2h4](https://github.com/advisories/GHSA-gcqx-w48m-w2h4)
