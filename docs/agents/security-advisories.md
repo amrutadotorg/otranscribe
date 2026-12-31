@@ -6,6 +6,14 @@ These notes explain the non-obvious ones so nobody "cleans them up".
 After any `package.json` change: `bun audit`, then check this file before acting on a
 finding.
 
+## Resolved: `glob` ignore-pattern bypasses (2026-12-31)
+
+Advisories GHSA-c2rc-mfgr-7g6v, GHSA-hp5p-9wvv-f553 and GHSA-ph72-6qx5-m2gq
+cover `glob` through 15.0.13 (ignore patterns silently bypassed / leaking
+children under unusual `root` paths). `overrides.glob` was raised from the exact
+`14.0.7` pin to exact `15.0.20` (`bun.lock` updated, `bun audit` clean; build +
+full gate suite pass). Same consumer as below: `workbox-build` → `vite-plugin-pwa`.
+
 ## Resolved: `minimatch` DoS (CVE-2026-118764, 2026-10-31)
 
 [minimatch <11.0.1](https://github.com/advisories/GHSA-g3hv-75wg-m249) amplifies

@@ -61,6 +61,6 @@
     "serialize-javascript": "7.1.4",
     "zod": "^4.6.6",
     "minimatch": "11.0.31",
-    "glob": "14.0.7"
+    "glob": "15.0.20"
   }
 }
